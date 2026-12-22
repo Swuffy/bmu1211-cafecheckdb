@@ -1,0 +1,17 @@
+* text=auto
+
+# Office documents and images are binary
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+
+# Windows scripts and T-SQL keep CRLF line endings
+*.sql text eol=crlf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
