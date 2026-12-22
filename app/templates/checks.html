@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Checks{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Checks</h1>
+    <p class="page-sub">Every check (adisyon) in the database, newest first. Totals are computed on demand with <code>fn_GetCheckTotal</code> – they are never stored.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="filter-row" role="tablist" aria-label="Filter checks by status">
+    {% for s in ['All', 'Open', 'Closed', 'Cancelled'] %}
+    <a href="{{ url_for('checks', status=s) }}" class="filter-tab {{ 'active' if status == s }}">
+      {{ s }} <span class="count">{{ counts[s] }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if checks %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Check</th><th>Table</th><th>Waiter</th><th class="num">Guests</th>
+          <th>Opened</th><th>Closed</th><th>Status</th>
+          <th class="num">Bill total</th><th class="num">Paid</th><th class="num">Balance</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in checks %}
+        <tr>
+          <td class="strong"><a class="row-link" href="{{ url_for('check_detail', check_id=c.CheckID) }}">#{{ c.CheckID }}</a></td>
+          <td>Table {{ c.TableNumber }} <span class="muted">· {{ c.Location }}</span></td>
+          <td>{{ c.WaiterName }}</td>
+          <td class="num">{{ c.GuestCount }}</td>
+          <td>{{ c.OpenTime|dt }}</td>
+          <td>{{ c.CloseTime|dt }}</td>
+          <td><span class="badge {{ 'info' if c.Status == 'Open' else 'ok' if c.Status == 'Closed' else 'muted' }}">{{ c.Status }}</span></td>
+          <td class="num strong">{{ c.BillTotal|money }} TL</td>
+          <td class="num">{{ c.PaidTotal|money }} TL</td>
+          <td class="num">
+            {% if c.Status == 'Closed' %}
+              {% if c.BillTotal > c.PaidTotal %}<span class="badge warn">{{ (c.BillTotal - c.PaidTotal)|money }} TL due</span>
+              {% else %}<span class="badge ok">Paid</span>{% endif %}
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="num"><a class="btn tiny ghost" href="{{ url_for('check_detail', check_id=c.CheckID) }}">Open →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state big">No checks with status “{{ status }}”.</div>
+  {% endif %}
+</section>
+{% endblock %}

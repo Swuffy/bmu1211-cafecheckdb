@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="panel error-panel">
+  <div class="error-code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p class="error-msg">{{ message }}</p>
+  {% if hint %}
+  <p class="hint">{{ hint }}</p>
+  {% endif %}
+  <div class="error-actions">
+    <a class="btn primary" href="{{ url_for('dashboard') }}">Back to Table Status</a>
+    <a class="btn ghost" href="{{ url_for('checks') }}">All checks</a>
+  </div>
+</section>
+{% endblock %}

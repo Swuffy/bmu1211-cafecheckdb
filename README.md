@@ -147,3 +147,108 @@ py -3 -X utf8 qa_text.py                                   # TOC/caption/leftove
 | Script runs start-to-finish on an empty server | Verified with `sqlcmd`, exit code 0 |
 
 The full mapping to the course rubric is **Table 4.2** of the report and **Table B.1** in Appendix B.
+
+---
+
+## 6. Web application (Flask + pyodbc)
+
+A lightweight browser-based interface that connects to the same `CafeCheckDB` database. It is intentionally thin – every read goes through the project views and functions, and every write goes through the project stored procedures and triggers.
+
+### Features
+
+| Page | Route | What it does |
+| --- | --- | --- |
+| **Table Status (Dashboard)** | `/` | Live dining-room view from `vw_TableStatus` + `vw_OpenTableSummary`. KPIs: occupied/empty tables, open checks, today's revenue (closed checks only), outstanding balance. Click an **Empty** table → modal to open a check (`usp_OpenCheck`). Click an **Occupied** table → go to its check. |
+| **Check detail** | `/checks/<id>` | Full check view: status badge, meta (table, waiter, guests, times), running/final bill via `fn_GetCheckTotal`, order lines table. If **Open**: *Remove* buttons per line, **Add item** panel (product dropdown grouped by category, live filter, quantity 1–100, calls `usp_AddItemToCheck`), **Close check** button (`usp_CloseCheck`). If **Closed**: payment panel (Cash / Card segmented control, default/max = remaining balance, inserts into `PAYMENT` with trigger validation), payment history. If **Cancelled**: read-only. |
+| **Checks list** | `/checks` | All checks, newest first, filter tabs All / Open / Closed / Cancelled with counts. Columns: check link, table, waiter, guests, opened/closed, status badge, bill total, paid, balance (shows “X TL due” or “Paid” for closed checks). |
+| **Reports** | `/reports` | Live execution of the analytical queries (Q1, Q2, Q7, Q10, Q11) plus KPIs and open-checks table. CSS bar charts for product sales, waiter share, payment method split, category revenue, and 7-day trend (today highlighted). |
+| **Health** | `/healthz` | JSON `{status:"ok", DatabaseName, ServerName, Checks, Tables}` or `503` with error. |
+
+### Screenshots
+
+| Dashboard | Open check dialog | Open check detail |
+| --- | --- | --- |
+| ![Dashboard](docs/screenshots/01-dashboard.png) | ![Open check dialog](docs/screenshots/02-open-check-dialog.png) | ![Check open](docs/screenshots/03-check-open.png) |
+
+| Closed & paid check | Checks list | Reports |
+| --- | --- | --- |
+| ![Check closed](docs/screenshots/04-check-closed-paid.png) | ![Checks](docs/screenshots/05-checks.png) | ![Reports](docs/screenshots/06-reports.png) |
+
+### Requirements
+
+- Python 3.10+ (tested on 3.13/3.14)
+- Microsoft ODBC Driver 17 or 18 for SQL Server (the app auto-picks the best installed driver)
+- Access to the SQL Server instance where `CafeCheckDB` exists (default: LocalDB `(localdb)\MSSQLLocalDB`)
+- `pip install -r requirements.txt` (installs `Flask>=3.0`, `pyodbc>=5.0`)
+
+### Run
+
+```bat
+cd D:\project
+pip install -r requirements.txt
+python app\app.py
+```
+
+Then open **http://127.0.0.1:5000/** in your browser.
+
+CLI connection check (no server start):
+
+```bat
+python app\app.py --check
+```
+
+### Configuration (environment variables)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `CAFECHECK_CONN` | *(built from parts below)* | Full ODBC connection string; if set, the others are ignored. |
+| `CAFECHECK_DRIVER` | Auto-detected (prefers ODBC Driver 18/17) | ODBC driver name exactly as listed by `pyodbc.drivers()`. |
+| `CAFECHECK_SERVER` | `(localdb)\MSSQLLocalDB` | SQL Server instance. |
+| `CAFECHECK_DB` | `CafeCheckDB` | Database name. |
+| `HOST` | `127.0.0.1` | Bind address for the dev server. |
+| `PORT` | `5000` | Port for the dev server. |
+| `CAFECHECK_SECRET` | `cafecheckdb-local-development-key` | Flask session secret. |
+
+Example for a named instance with SQL authentication:
+
+```bat
+set CAFECHECK_CONN=DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost\SQLEXPRESS;DATABASE=CafeCheckDB;UID=app_user;PWD=secret;TrustServerCertificate=yes;APP=CafeCheckDB Web;
+python app\app.py
+```
+
+### Demo flow (with the canonical database state after running `BMU1211_Takim00_Betik.sql`)
+
+1. Dashboard shows 7 Empty / 3 Occupied tables (Tables 2, 5, 9 occupied by checks 12, 13, 14). Today's revenue 4,350.00 TL (7 closed checks).
+2. Click **Table 1 (Empty)** → dialog → choose **Mehmet Aydın**, 3 guests → *Open check* → redirected to new check (e.g. #25), table 1 now Occupied with running bill 0.00.
+3. *Add item*: filter “çay”, pick **Çay**, qty 3 → *Add to check* (calls `usp_AddItemToCheck`, accumulates qty, price snapshot 15.00). Add **Latte** qty 1 (90.00). Running bill 135.00.
+4. *Close check* → bill fixed at 135.00, table 1 back to Empty.
+5. *Payment*: Cash 40.00 → *Record payment* (remaining 95.00). Card 95.00 → paid in full, two payments recorded.
+6. Reports: Q1 shows **Çay** at top (qty reflects today's closed checks); Q2 **Elif Demir** 1,450.00 TL (top waiter); Q7 Card ~74% / Cash ~26%; Q10 **Ana Yemekler** 2,130.00 TL; Q11 7-day bar chart with today 4,350.00 TL.
+7. Error cases are handled by the database triggers and shown as friendly toasts: try opening a check on an occupied table, adding an inactive product (Mevsim Meyveli Pasta, ID 26), removing a line from a closed check, over-paying, or closing an empty check.
+
+### Repository layout (relevant files)
+
+```
+D:\project\
+├─ app/
+│  ├─ app.py                 # Flask application (all routes, DB access, template filters)
+│  ├─ templates/
+│  │  ├─ base.html           # Layout, top bar, flash toasts, footer
+│  │  ├─ dashboard.html      # Table status, KPIs, open-checks list, flow diagram, modal
+│  │  ├─ check.html          # Check detail, order lines, add-item panel, payment panel
+│  │  ├─ checks.html         # Checks list with filter tabs
+│  │  ├─ reports.html        # KPI row, Q1/Q2/Q7/Q10/Q11 cards + charts, open tables
+│  │  └─ error.html          # 404 / 500 pages with DB hint
+│  └─ static/
+│     ├─ css/style.css       # Modern palette (navy/blue/amber, green=Empty, red=Occupied)
+│     └─ js/app.js           # Dialog open/close, product filter, Enter shortcut, toast dismiss
+├─ BMU1211_Takim00_Betik.sql # Source-of-truth T-SQL script (UTF-8 BOM, CRLF)
+├─ BMU1211_Takim00_Rapor.docx / .pdf
+├─ BMU1211_Takim00_Sunum.pptx
+├─ requirements.txt          # Flask, pyodbc
+├─ .gitignore                # build/, __pycache__/, *.bak, .venv/, etc.
+├─ .gitattributes            # text=auto, binary for pdf/docx/pptx, CRLF for *.sql/*.ps1
+└─ docs/screenshots/         # App screenshots for this README
+```
+
+> **Note:** the `build/` directory contains generator scripts and QA helpers used to create the deliverables. It is git-ignored and not required to run the web app.
