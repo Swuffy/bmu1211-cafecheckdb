@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,10 +16,10 @@
       </span>
       <span class="brand-text">CafeCheck<span>DB</span></span>
     </a>
-    <nav class="nav" aria-label="Main navigation">
-      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Table Status</a>
-      <a href="{{ url_for('checks') }}" class="{{ 'active' if request.endpoint in ('checks', 'check_detail') }}">Checks</a>
-      <a href="{{ url_for('reports') }}" class="{{ 'active' if request.endpoint == 'reports' }}">Reports</a>
+    <nav class="nav" aria-label="Ana navigasyon">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Masa Durumu</a>
+      <a href="{{ url_for('checks') }}" class="{{ 'active' if request.endpoint in ('checks', 'check_detail') }}">Adisyonlar</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if request.endpoint == 'reports' }}">Raporlar</a>
     </nav>
     <div class="topbar-right">
       <span class="db-pill"><span class="dot"></span> CafeCheckDB <span class="sep">·</span> SQL Server</span>
@@ -35,7 +35,7 @@
         <div class="flash {{ category }}">
           <span class="flash-icon" aria-hidden="true">{% if category == 'success' %}✓{% elif category == 'error' %}!{% else %}i{% endif %}</span>
           <span class="flash-text">{{ message }}</span>
-          <button type="button" class="flash-close" aria-label="Dismiss" onclick="this.parentElement.remove()">×</button>
+          <button type="button" class="flash-close" aria-label="Kapat" onclick="this.parentElement.remove()">×</button>
         </div>
       {% endfor %}
       </div>
@@ -47,8 +47,8 @@
 
 <footer class="footer">
   <div class="footer-inner">
-    <span><strong>CafeCheckDB</strong> · BMU1211 Database and Management – Term Project</span>
-    <span>Team 00 · Flask + pyodbc · Microsoft SQL Server</span>
+    <span><strong>CafeCheckDB</strong> · BMU1211 Veritabanı ve Yönetim – Dönem Projesi</span>
+    <span>Takım 00 · Flask + pyodbc · Microsoft SQL Server</span>
   </div>
 </footer>
 

@@ -1,8 +1,8 @@
-/* CafeCheckDB web interface - small progressive enhancements (no dependencies) */
+/* CafeCheckDB web arayüzü – küçük gelişmeler (bağımlılık yok) */
 (function () {
   "use strict";
 
-  // ---- "Open a new check" dialog on the table status page
+  // ---- Masa durum sayfasındaki "Yeni adisyon aç" penceresi
   var dialog = document.getElementById("open-dialog");
   if (dialog) {
     var form = document.getElementById("open-form");
@@ -15,9 +15,10 @@
         var num = card.getAttribute("data-table-number");
         var cap = card.getAttribute("data-capacity");
         var loc = card.getAttribute("data-location");
+        var locTr = { "Indoor": "İç Mekan", "Garden": "Bahçe", "Terrace": "Teras" };
         form.action = "/tables/" + id + "/open";
-        title.textContent = "Open a check on Table " + num;
-        sub.textContent = loc + " · seats " + cap + " · the table is currently Empty";
+        title.textContent = "Masa " + num + " için adisyon aç";
+        sub.textContent = (locTr[loc] || loc) + " · " + cap + " kişilik · masa şu an Boş";
         var guests = form.querySelector("input[name=guest_count]");
         if (guests) guests.value = 2;
         if (typeof dialog.showModal === "function") {
@@ -37,7 +38,7 @@
     });
   }
 
-  // ---- Product filter and Enter shortcut in the add-item panel
+  // ---- Ürün ekle panelinde filtre ve Enter kısayolu
   var filter = document.getElementById("product-filter");
   var select = document.getElementById("product-select");
   if (filter && select) {
@@ -46,7 +47,7 @@
       select.querySelectorAll("option").forEach(function (opt) {
         opt.hidden = q !== "" && opt.textContent.toLowerCase().indexOf(q) === -1;
       });
-      // if the selected option was filtered out, clear the selection
+      // seçili seçenek filtrelenmişse seçimi temizle
       if (select.selectedIndex >= 0 && select.options[select.selectedIndex].hidden) {
         select.selectedIndex = -1;
       }
@@ -61,7 +62,7 @@
     });
   }
 
-  // ---- Auto-dismiss success messages after a few seconds
+  // ---- Başarı mesajlarını birkaç saniye sonra otomatik kapat
   document.querySelectorAll(".flash.success").forEach(function (el) {
     setTimeout(function () {
       el.style.transition = "opacity .4s ease, transform .4s ease";

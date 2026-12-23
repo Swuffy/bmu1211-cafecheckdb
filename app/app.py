@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-CafeCheckDB - Cafe and Restaurant Online Check/Tab System
-Web interface for the BMU1211 Database and Management term project.
+CafeCheckDB - Cafe ve Restoran Online Adisyon/Hesap Sistemi
+BMU1211 Veritabanı ve Yönetim Dönem Projesi için web arayüzü.
 
-The application is a thin presentation layer over the CafeCheckDB database:
+Uygulama, CafeCheckDB veritabanı üzerinde ince bir sunum katmanıdır:
 
-* reads go through the project views and functions
+* okumalar proje görünümleri ve işlevleri üzerinden yapılır
   (vw_TableStatus, vw_OpenTableSummary, vw_WaiterRevenue, fn_GetCheckTotal, ...)
-* every write goes through the project stored procedures and triggers
+* yazımlar proje saklı yordamları ve tetikleyicileri üzerinden yapılır
   (usp_OpenCheck, usp_AddItemToCheck, usp_CloseCheck, TR_PAYMENT_ValidatePayment,
   TR_CHECK_DETAIL_BlockClosed, TR_CHECK_SyncTableStatus)
-* colours (green = Empty, red = Occupied) exist only in this interface layer;
-  the database stores the text 'Empty' or 'Occupied' in TABLE.Status.
+* renkler (yeşil = Boş, kırmızı = Dolu) yalnızca bu arayüz katmanında vardır;
+  veritabanı TABLE.Status sütununda 'Empty' veya 'Occupied' metnini saklar.
 
-Run:  python app/app.py     ->  http://127.0.0.1:5000
+Çalıştırma:  py -3 app/app.py     ->  http://127.0.0.1:5000
 """
 import datetime as dt
 import os
@@ -30,16 +30,16 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
 app.secret_key = os.environ.get("CAFECHECK_SECRET", "cafecheckdb-local-development-key")
 
-DB_HINT = ("Make sure SQL Server is running, that the CafeCheckDB database exists "
-           "(run BMU1211_Takim00_Betik.sql once) and that CAFECHECK_SERVER or "
-           "CAFECHECK_CONN points to the right instance.")
+DB_HINT = ("SQL Server'ın çalıştığından, CafeCheckDB veritabanının bulunduğundan "
+           "(BMU1211_Takim00_Betik.sql bir kez çalıştırıldı mı?) ve CAFECHECK_SERVER ya da "
+           "CAFECHECK_CONN ayarlarının doğru sunucuyu gösterdiğinden emin olun.")
 
 
 # ---------------------------------------------------------------------------
-# Database connection
+# Veritabanı Bağlantısı
 # ---------------------------------------------------------------------------
 def _pick_driver():
-    """Choose the best installed ODBC driver for SQL Server."""
+    """SQL Server için en iyi kurulu ODBC sürücüsünü seçer."""
     drivers = pyodbc.drivers()
     for wanted in ("ODBC Driver 18 for SQL Server", "ODBC Driver 17 for SQL Server",
                    "ODBC Driver 13 for SQL Server", "SQL Server Native Client 11.0"):
@@ -52,7 +52,7 @@ def _pick_driver():
 
 
 def connection_string():
-    """Build the ODBC connection string (overridable with CAFECHECK_CONN)."""
+    """ODBC bağlantı dizesini oluşturur (CAFECHECK_CONN ile değiştirilebilir)."""
     if os.environ.get("CAFECHECK_CONN"):
         return os.environ["CAFECHECK_CONN"]
     driver = os.environ.get("CAFECHECK_DRIVER") or _pick_driver()
@@ -63,7 +63,7 @@ def connection_string():
 
 
 def db():
-    """One connection per request (autocommit: procedures manage their own transactions)."""
+    """İstek başına bir bağlantı döndürür (autocommit: saklı yordamlar kendi işlemlerini yönetir)."""
     if "db" not in g:
         g.db = pyodbc.connect(connection_string(), autocommit=True, timeout=8)
     return g.db
@@ -103,14 +103,37 @@ def execute(sql, params=()):
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Yardımcı Fonksiyonlar
 # ---------------------------------------------------------------------------
+DB_ERRORS_TR = {
+    "Table does not exist": "Masa bulunamadı",
+    "Table is already occupied": "Masa zaten dolu",
+    "Waiter does not exist or is not active": "Garson bulunamadı veya aktif değil",
+    "Guest count must be between 1 and 30": "Misafir sayısı 1 ile 30 arasında olmalıdır",
+    "Check does not exist": "Adisyon bulunamadı",
+    "Items can only be added to an open check": "Kalem yalnızca açık adisyona eklenebilir",
+    "Quantity must be between 1 and 100": "Adet 1 ile 100 arasında olmalıdır",
+    "Product does not exist": "Ürün bulunamadı",
+    "Product is not active and cannot be ordered": "Ürün pasif olduğu için sipariş edilemez",
+    "Only an open check can be closed": "Yalnızca açık bir adisyon kapatılabilir",
+    "An empty check cannot be closed": "Boş adisyon kapatılamaz",
+    "Close time must be after open time": "Kapanış zamanı açılış zamanından sonra olmalıdır",
+    "Items of a closed or cancelled check cannot be inserted, updated or deleted":
+        "Kapatılmış veya iptal edilmiş adisyonun kalemleri eklenemez, güncellenemez veya silinemez",
+    "Payments can only be recorded for a closed check":
+        "Ödeme yalnızca kapatılmış adisyona kaydedilebilir",
+    "Total payments for a check cannot exceed the bill total":
+        "Bir adisyon için toplam ödeme, hesap toplamını aşamaz",
+}
+
+
 def friendly_error(exc):
-    """Extract the readable SQL Server / ODBC error text for the user."""
+    """Kullanıcı için okunabilir, Türkçe hata metnini döndürür."""
     msg = str(exc)
     m = re.search(r"\[SQL Server\]\s*(.+?)(?:\s*\(\d+\)\s*\(SQL|\s*\(SQL|$)", msg, re.S)
     if m:
-        return m.group(1).strip().rstrip(".")
+        text = m.group(1).strip().rstrip(".")
+        return DB_ERRORS_TR.get(text, text)
     m = re.search(r"\[Microsoft\]\[[^\]]+\]\s*(.+?)(?:\s*\(\d+\)|$)", msg, re.S)
     if m:
         return m.group(1).strip()
@@ -154,13 +177,21 @@ def fmt_date(value):
     return value.strftime("%d.%m.%Y") if value else "—"
 
 
+LOC_TR = {"Indoor": "İç Mekan", "Garden": "Bahçe", "Terrace": "Teras"}
+
+
+@app.template_filter("loc")
+def loc_tr(value):
+    return LOC_TR.get(value, value)
+
+
 @app.context_processor
 def inject_globals():
     return {"now": dt.datetime.now().strftime("%d.%m.%Y · %H:%M")}
 
 
 # ---------------------------------------------------------------------------
-# Dashboard: table status
+# Dashboard: masa durumu
 # ---------------------------------------------------------------------------
 @app.route("/")
 def dashboard():
@@ -200,8 +231,8 @@ def dashboard():
                             dbo.fn_GetCheckTotal(C.CheckID) AS Total,
                             COALESCE((SELECT SUM(P.Amount) FROM dbo.PAYMENT AS P
                                        WHERE P.CheckID = C.CheckID), 0) AS Paid
-                       FROM dbo.[CHECK] AS C
-                      WHERE C.Status = N'Closed') AS X
+                        FROM dbo.[CHECK] AS C
+                       WHERE C.Status = N'Closed') AS X
               WHERE X.Total > X.Paid) AS Outstanding
     """)[0]
     return render_template("dashboard.html", tables=tables, waiters=waiters,
@@ -213,10 +244,10 @@ def open_check(table_id):
     waiter_id = to_int(request.form.get("waiter_id"))
     guest_count = to_int(request.form.get("guest_count"), 2)
     if waiter_id is None:
-        flash("Please choose the waiter who opens the check.", "error")
+        flash("Lütfen adisyonu açacak garsonu seçin.", "error")
         return redirect(url_for("dashboard"))
     if guest_count is None or not (1 <= guest_count <= 30):
-        flash("Guest count must be between 1 and 30.", "error")
+        flash("Misafir sayısı 1 ile 30 arasında olmalıdır.", "error")
         return redirect(url_for("dashboard"))
     try:
         cur = db().cursor()
@@ -230,12 +261,12 @@ def open_check(table_id):
     except pyodbc.Error as exc:
         flash(friendly_error(exc), "error")
         return redirect(url_for("dashboard"))
-    flash(f"Check #{new_id} opened. The table is now Occupied.", "success")
+    flash(f"Adisyon #{new_id} açıldı. Masa artık Dolu.", "success")
     return redirect(url_for("check_detail", check_id=new_id))
 
 
 # ---------------------------------------------------------------------------
-# Checks: list and detail
+# Adisyonlar: liste ve detay
 # ---------------------------------------------------------------------------
 @app.route("/checks")
 def checks():
@@ -248,7 +279,7 @@ def checks():
                C.GuestCount, C.OpenTime, C.CloseTime, C.Status,
                dbo.fn_GetCheckTotal(C.CheckID) AS BillTotal,
                COALESCE((SELECT SUM(P.Amount) FROM dbo.PAYMENT AS P
-                          WHERE P.CheckID = C.CheckID), 0) AS PaidTotal
+                         WHERE P.CheckID = C.CheckID), 0) AS PaidTotal
         FROM dbo.[CHECK] AS C
         JOIN dbo.[TABLE] AS T ON T.TableID = C.TableID
         JOIN dbo.WAITER AS W ON W.WaiterID = C.WaiterID
@@ -325,10 +356,10 @@ def add_item(check_id):
     product_id = to_int(request.form.get("product_id"))
     quantity = to_int(request.form.get("quantity"), 1)
     if product_id is None:
-        flash("Please choose a product first.", "error")
+        flash("Lütfen önce bir ürün seçin.", "error")
         return redirect(url_for("check_detail", check_id=check_id))
     if quantity is None or not (1 <= quantity <= 100):
-        flash("Quantity must be between 1 and 100.", "error")
+        flash("Miktar 1 ile 100 arasında olmalıdır.", "error")
         return redirect(url_for("check_detail", check_id=check_id))
     product_name = scalar("SELECT ProductName FROM dbo.PRODUCT WHERE ProductID = ?;", (product_id,))
     try:
@@ -337,7 +368,7 @@ def add_item(check_id):
     except pyodbc.Error as exc:
         flash(friendly_error(exc), "error")
         return redirect(url_for("check_detail", check_id=check_id))
-    flash(f"Added {quantity} × {product_name or 'product'} to check #{check_id}.", "success")
+    flash(f"Adisyon #{check_id}: {quantity} × {product_name or 'ürün'} eklendi.", "success")
     return redirect(url_for("check_detail", check_id=check_id))
 
 
@@ -350,7 +381,7 @@ def remove_item(check_id, product_id):
     except pyodbc.Error as exc:
         flash(friendly_error(exc), "error")
         return redirect(url_for("check_detail", check_id=check_id))
-    flash(f"Removed {product_name or 'item'} from check #{check_id}.", "success")
+    flash(f"Adisyon #{check_id}: {product_name or 'kalem'} silindi.", "success")
     return redirect(url_for("check_detail", check_id=check_id))
 
 
@@ -368,7 +399,7 @@ def close_check(check_id):
     except pyodbc.Error as exc:
         flash(friendly_error(exc), "error")
         return redirect(url_for("check_detail", check_id=check_id))
-    flash(f"Check #{check_id} closed. Bill total {money(total)} TL. The table is Empty again.", "success")
+    flash(f"Adisyon #{check_id} kapatıldı. Hesap toplamı {money(total)} TL. Masa tekrar Boş.", "success")
     return redirect(url_for("check_detail", check_id=check_id))
 
 
@@ -376,11 +407,11 @@ def close_check(check_id):
 def pay(check_id):
     payment_type = request.form.get("payment_type", "Cash")
     if payment_type not in ("Cash", "Card"):
-        flash("Payment type must be Cash or Card.", "error")
+        flash("Ödeme tipi Cash veya Card olmalıdır.", "error")
         return redirect(url_for("check_detail", check_id=check_id))
     amount = to_decimal(request.form.get("amount"))
     if amount is None or amount <= 0:
-        flash("Payment amount must be greater than 0.00.", "error")
+        flash("Ödeme tutarı 0.00'dan büyük olmalıdır.", "error")
         return redirect(url_for("check_detail", check_id=check_id))
     try:
         execute("INSERT INTO dbo.PAYMENT (CheckID, PaymentType, Amount) VALUES (?, ?, ?);",
@@ -390,16 +421,17 @@ def pay(check_id):
         return redirect(url_for("check_detail", check_id=check_id))
     total = scalar("SELECT dbo.fn_GetCheckTotal(?);", (check_id,))
     paid = scalar("SELECT COALESCE(SUM(Amount), 0) FROM dbo.PAYMENT WHERE CheckID = ?;", (check_id,))
+    pt_label = "Nakit" if payment_type == "Cash" else "Kart"
     if total is not None and paid is not None and paid >= total:
-        flash(f"{payment_type} payment of {money(amount)} TL recorded. Check #{check_id} is paid in full.", "success")
+        flash(f"{pt_label} ödemesi {money(amount)} TL kaydedildi. Adisyon #{check_id} tam ödendi.", "success")
     else:
         remaining = (total or 0) - (paid or 0)
-        flash(f"{payment_type} payment of {money(amount)} TL recorded. Remaining balance: {money(remaining)} TL.", "success")
+        flash(f"{pt_label} ödemesi {money(amount)} TL kaydedildi. Kalan bakiye: {money(remaining)} TL.", "success")
     return redirect(url_for("check_detail", check_id=check_id))
 
 
 # ---------------------------------------------------------------------------
-# Reports: the analytical queries of the project
+# Raporlar: projenin analitik sorguları
 # ---------------------------------------------------------------------------
 @app.route("/reports")
 def reports():
@@ -423,7 +455,7 @@ def reports():
     """)[0]
     kpi["AvgCheck"] = (kpi["TodayRevenue"] / kpi["TodayChecks"]) if kpi["TodayChecks"] else Decimal("0.00")
 
-    # Q1 - Best-selling products of the day
+    # Q1 - Günün en çok satan ürünleri
     best = query("""
         SELECT TOP (5)
                P.ProductName, CAT.CategoryName,
@@ -442,7 +474,7 @@ def reports():
     for b in best:
         b["bar"] = round(float(b["QuantitySold"]) / max_qty * 100, 1)
 
-    # Q2 - Revenue by waiter
+    # Q2 - Garson bazlı cirolar
     waiters = query("""
         SELECT W.WaiterID,
                W.FirstName + N' ' + W.LastName AS WaiterName,
@@ -462,7 +494,7 @@ def reports():
         w["bar"] = round(float(w["TotalRevenue"]) / max_rev * 100, 1)
     top_waiter = waiters[0] if waiters else None
 
-    # Q7 - Payment method distribution
+    # Q7 - Ödeme yöntemi dağılımı
     payments = query("""
         SELECT P.PaymentType,
                COUNT(*) AS PaymentCount,
@@ -475,7 +507,7 @@ def reports():
     """)
     collected = sum((Decimal(str(p["TotalAmount"])) for p in payments), Decimal("0.00"))
 
-    # Q10 - Sales by category (categories with at least 500.00 revenue)
+    # Q10 - Kategori bazlı satışlar (en az 500.00 TL cirosu olanlar)
     categories = query("""
         SELECT CAT.CategoryName,
                COUNT(DISTINCT P.ProductID) AS ProductsSold,
@@ -493,7 +525,7 @@ def reports():
     for c in categories:
         c["bar"] = round(float(c["Revenue"]) / max_cat * 100, 1)
 
-    # Q11 - Revenue of the last 7 days
+    # Q11 - Son 7 günün cirosu
     days = query("""
         WITH Last7Days AS (
             SELECT CAST(DATEADD(DAY, -d.n, CAST(GETDATE() AS date)) AS date) AS SaleDate
@@ -510,11 +542,14 @@ def reports():
         GROUP BY D.SaleDate
         ORDER BY D.SaleDate DESC;
     """)
-    days = list(reversed(days))  # oldest -> newest for the chart
+    days = list(reversed(days))  # en eskiden en yeniye (grafik için)
+    day_tr = {"Mon": "Pzt", "Tue": "Sal", "Wed": "Çar", "Thu": "Per",
+              "Fri": "Cum", "Sat": "Cmt", "Sun": "Paz"}
     max_day = max((float(d["Revenue"]) for d in days), default=1.0) or 1.0
     for d in days:
         d["bar"] = round(float(d["Revenue"]) / max_day * 100, 1)
         d["is_today"] = (d["SaleDate"] == dt.date.today())
+        d["DayName"] = day_tr.get(str(d["DayName"]).strip(), d["DayName"])
 
     open_checks = query("SELECT * FROM dbo.vw_OpenTableSummary ORDER BY TableNumber;")
 
@@ -525,7 +560,7 @@ def reports():
 
 
 # ---------------------------------------------------------------------------
-# Health check and error pages
+# Sağlık kontrolü ve hata sayfaları
 # ---------------------------------------------------------------------------
 @app.route("/healthz")
 def healthz():
@@ -542,19 +577,19 @@ def healthz():
 
 @app.errorhandler(404)
 def not_found(_exc):
-    return render_template("error.html", code=404, title="Page not found",
-                           message="The page or check you are looking for does not exist."), 404
+    return render_template("error.html", code=404, title="Sayfa bulunamadı",
+                           message="Aradığınız sayfa veya adisyon mevcut değil."), 404
 
 
 @app.errorhandler(500)
 def server_error(exc):
     original = getattr(exc, "original_exception", exc)
-    return render_template("error.html", code=500, title="Something went wrong",
+    return render_template("error.html", code=500, title="Bir hata oluştu",
                            message=friendly_error(original), hint=DB_HINT), 500
 
 
 def _check_connection():
-    """CLI helper: python app/app.py --check"""
+    """CLI yardımcı: py -3 app/app.py --check"""
     try:
         info = query("""
             SELECT DB_NAME() AS DatabaseName, @@SERVERNAME AS ServerName,
@@ -563,15 +598,15 @@ def _check_connection():
                    (SELECT COUNT(*) FROM dbo.[TABLE] WHERE Status = N'Occupied') AS Occupied;
         """)[0]
     except pyodbc.Error as exc:
-        print("Database connection FAILED:", friendly_error(exc))
+        print("Veritabanı bağlantısı BAŞARISIZ:", friendly_error(exc))
         print(DB_HINT)
         return 1
-    print("Database connection OK")
-    print("  Server   :", info["ServerName"])
-    print("  Database :", info["DatabaseName"])
-    print("  Tables   : %s (%s occupied)" % (info["Tables"], info["Occupied"]))
-    print("  Checks   :", info["Checks"])
-    print("  Driver   :", _pick_driver())
+    print("Veritabanı bağlantısı TAMAM")
+    print("  Sunucu   :", info["ServerName"])
+    print("  Veritabanı:", info["DatabaseName"])
+    print("  Tablolar : %s (%s dolu)" % (info["Tables"], info["Occupied"]))
+    print("  Adisyonlar:", info["Checks"])
+    print("  Sürücü   :", _pick_driver())
     return 0
 
 
@@ -581,5 +616,5 @@ if __name__ == "__main__":
             sys.exit(_check_connection())
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "5000"))
-    print(f"CafeCheckDB web interface: http://{host}:{port}  (Ctrl+C to stop)")
+    print(f"CafeCheckDB web arayüzü: http://{host}:{port}  (Ctrl+C ile durdur)")
     app.run(host=host, port=port, debug=False)

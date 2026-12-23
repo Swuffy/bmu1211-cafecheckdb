@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Table Status{% endblock %}
+{% block title %}Masa Durumu{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Table Status</h1>
-    <p class="page-sub">Live view of the dining room – data from <code>dbo.vw_TableStatus</code> and <code>dbo.vw_OpenTableSummary</code></p>
+    <h1>Masa Durumu</h1>
+    <p class="page-sub">Salon canlı görünümü – veri kaynağı <code>dbo.vw_TableStatus</code> ve <code>dbo.vw_OpenTableSummary</code></p>
   </div>
-  <div class="page-date">Today · {{ now }}</div>
+  <div class="page-date">Bugün · {{ now }}</div>
 </div>
 
-<section class="kpi-grid" aria-label="Today at a glance">
+<section class="kpi-grid" aria-label="Bugün bir bakışta">
   <div class="kpi">
     <div class="kpi-icon red">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1.2"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8"/></svg>
     </div>
     <div class="kpi-body">
-      <div class="kpi-label">Occupied tables</div>
+      <div class="kpi-label">Dolu masalar</div>
       <div class="kpi-value">{{ stats.Occupied }} <span class="kpi-of">/ {{ stats.TotalTables }}</span></div>
-      <div class="kpi-sub">{{ stats.Empty }} table{{ 's' if stats.Empty != 1 }} empty</div>
+      <div class="kpi-sub">{{ stats.Empty }} masa boş</div>
     </div>
   </div>
   <div class="kpi">
@@ -26,9 +26,9 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>
     </div>
     <div class="kpi-body">
-      <div class="kpi-label">Open checks</div>
+      <div class="kpi-label">Açık adisyonlar</div>
       <div class="kpi-value">{{ stats.OpenChecks }}</div>
-      <div class="kpi-sub">running on the floor</div>
+      <div class="kpi-sub">şu an salonda açık</div>
     </div>
   </div>
   <div class="kpi">
@@ -36,9 +36,9 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.3c0-1 1.1-1.8 2.5-1.8s2.5.8 2.5 1.8-1.1 1.7-2.5 2.2-2.5 1.2-2.5 2.2 1.1 1.8 2.5 1.8 2.5-.8 2.5-1.8"/></svg>
     </div>
     <div class="kpi-body">
-      <div class="kpi-label">Today's revenue</div>
+      <div class="kpi-label">Bugünkü ciro</div>
       <div class="kpi-value">{{ stats.TodayRevenue|money }} <span class="kpi-unit">TL</span></div>
-      <div class="kpi-sub">{{ stats.TodayChecks }} closed check{{ 's' if stats.TodayChecks != 1 }} today</div>
+      <div class="kpi-sub">{{ stats.TodayChecks }} kapalı adisyon bugün</div>
     </div>
   </div>
   <div class="kpi">
@@ -46,9 +46,9 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3h1a2 2 0 0 1 0 4h-1v6a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7z"/><path d="M16 12.5h3"/></svg>
     </div>
     <div class="kpi-body">
-      <div class="kpi-label">Outstanding balance</div>
+      <div class="kpi-label">Bekleyen bakiye</div>
       <div class="kpi-value">{{ stats.Outstanding|money }} <span class="kpi-unit">TL</span></div>
-      <div class="kpi-sub">closed checks not fully paid</div>
+      <div class="kpi-sub">ödenmemiş bakiyesi olan kapalı adisyonlar</div>
     </div>
   </div>
 </section>
@@ -57,12 +57,12 @@
   <section class="panel tables-panel">
     <div class="panel-head">
       <div>
-        <h2>Dining room</h2>
-        <p class="sub">Click an empty table to open a check, or an occupied table to manage its check.</p>
+        <h2>Salon</h2>
+        <p class="sub">Boş masaya tıklayın yeni adisyon açmak için, dolu masaya tıklayın adisyonu yönetmek için.</p>
       </div>
       <div class="legend">
-        <span><i class="lg green"></i> Empty</span>
-        <span><i class="lg red"></i> Occupied</span>
+        <span><i class="lg green"></i> Boş</span>
+        <span><i class="lg red"></i> Dolu</span>
       </div>
     </div>
 
@@ -75,37 +75,37 @@
                 data-capacity="{{ t.Capacity }}"
                 data-location="{{ t.Location }}">
           <span class="tc-top">
-            <span class="tc-name">Table {{ t.TableNumber }}</span>
-            <span class="tc-pill">Empty</span>
+            <span class="tc-name">Masa {{ t.TableNumber }}</span>
+            <span class="tc-pill">Boş</span>
           </span>
-          <span class="tc-meta">{{ t.Location }} · seats {{ t.Capacity }}</span>
-          <span class="tc-foot"><span>Open a new check</span><span class="tc-arrow">→</span></span>
+          <span class="tc-meta">{{ t.Location|loc }} · {{ t.Capacity }} kişilik</span>
+          <span class="tc-foot"><span>Yeni adisyon aç</span><span class="tc-arrow">→</span></span>
         </button>
         {% else %}
         <a class="table-card occupied" href="{{ url_for('check_detail', check_id=t.OpenCheckID) }}">
           <span class="tc-top">
-            <span class="tc-name">Table {{ t.TableNumber }}</span>
-            <span class="tc-pill">Occupied</span>
+            <span class="tc-name">Masa {{ t.TableNumber }}</span>
+            <span class="tc-pill">Dolu</span>
           </span>
-          <span class="tc-meta">{{ t.Location }} · {{ t.GuestCount }} guest{{ 's' if t.GuestCount != 1 }} · {{ t.WaiterName }}</span>
+          <span class="tc-meta">{{ t.Location|loc }} · {{ t.GuestCount }} misafir · {{ t.WaiterName }}</span>
           <span class="tc-total">
-            <span class="tc-total-label">Running bill</span>
+            <span class="tc-total-label">Çalışan hesap</span>
             <span class="tc-amount">{{ t.RunningTotal|money }} TL</span>
           </span>
-          <span class="tc-foot"><span>Check #{{ t.OpenCheckID }} · opened {{ t.OpenTime|time }} · {{ t.MinutesOpen }} min</span><span class="tc-arrow">→</span></span>
+          <span class="tc-foot"><span>Adisyon #{{ t.OpenCheckID }} · açılış {{ t.OpenTime|time }} · {{ t.MinutesOpen }} dk</span><span class="tc-arrow">→</span></span>
         </a>
         {% endif %}
       {% endfor %}
     </div>
 
-    <p class="note">Colours are a presentation detail of this interface. The database stores <code>TABLE.Status</code> as <code>Empty</code> or <code>Occupied</code> only.</p>
+    <p class="note">Renkler yalnızca bu arayüzde kullanılır. Veritabanı, <code>TABLE.Status</code> sütununda yalnızca <code>Empty</code> veya <code>Occupied</code> değerini saklar.</p>
   </section>
 
   <aside class="side-col">
     <section class="panel">
       <div class="panel-head">
-        <h2>Open checks</h2>
-        <span class="badge info">{{ open_checks|length }} open</span>
+        <h2>Açık adisyonlar</h2>
+        <span class="badge info">{{ open_checks|length }} açık</span>
       </div>
       {% if open_checks %}
       <ul class="open-list">
@@ -113,29 +113,29 @@
         <li>
           <a href="{{ url_for('check_detail', check_id=oc.CheckID) }}" class="open-item">
             <span class="oi-main">
-              <span class="oi-title">Table {{ oc.TableNumber }} <span class="oi-id">Check #{{ oc.CheckID }}</span></span>
-              <span class="oi-sub">{{ oc.WaiterName }} · {{ oc.GuestCount }} guest{{ 's' if oc.GuestCount != 1 }} · {{ oc.TotalItems }} item{{ 's' if oc.TotalItems != 1 }}</span>
+              <span class="oi-title">Masa {{ oc.TableNumber }} <span class="oi-id">Adisyon #{{ oc.CheckID }}</span></span>
+              <span class="oi-sub">{{ oc.WaiterName }} · {{ oc.GuestCount }} misafir · {{ oc.TotalItems }} kalem</span>
             </span>
             <span class="oi-right">
               <span class="oi-amount">{{ oc.RunningTotal|money }} TL</span>
-              <span class="oi-time">{{ oc.MinutesOpen }} min</span>
+              <span class="oi-time">{{ oc.MinutesOpen }} dk</span>
             </span>
           </a>
         </li>
         {% endfor %}
       </ul>
       {% else %}
-      <p class="empty-state">No open checks right now. Open one from an empty table.</p>
+      <p class="empty-state">Şu an açık adisyon yok. Boş bir masadan yeni bir adisyon açın.</p>
       {% endif %}
     </section>
 
     <section class="panel flow-panel">
-      <h2>How a check flows through the database</h2>
+      <h2>Bir adisyon nasıl ilerler?</h2>
       <ol class="flow">
-        <li><span class="flow-n">1</span><div><strong>Open check</strong><span><code>usp_OpenCheck</code> – empty table, active waiter, 1–30 guests. The table becomes Occupied.</span></div></li>
-        <li><span class="flow-n">2</span><div><strong>Add items</strong><span><code>usp_AddItemToCheck</code> – copies the current menu price into the order line as a price snapshot.</span></div></li>
-        <li><span class="flow-n">3</span><div><strong>Close check</strong><span><code>usp_CloseCheck</code> – fixes the bill total and sets the table back to Empty.</span></div></li>
-        <li><span class="flow-n">4</span><div><strong>Take payment</strong><span><code>PAYMENT</code> – cash or card, split payments allowed; the trigger rejects overpayment.</span></div></li>
+        <li><span class="flow-n">1</span><div><strong>Adisyon aç</strong><span>Boş bir masa seçilir, garson atanır ve misafir sayısı girilir (1–30). Masa Dolu olur.</span></div></li>
+        <li><span class="flow-n">2</span><div><strong>Ürün ekle</strong><span>Ürünün güncel menü fiyatı sipariş satırına kaydedilir; aynı ürün tekrar eklenirse adedi artar.</span></div></li>
+        <li><span class="flow-n">3</span><div><strong>Adisyonu kapat</strong><span>Hesap toplamı sabitlenir, masa yeniden Boş olur.</span></div></li>
+        <li><span class="flow-n">4</span><div><strong>Ödeme al</strong><span>Nakit ya da kartla, istenirse parça parça ödenebilir. Fazla ödeme kabul edilmez.</span></div></li>
       </ol>
     </section>
   </aside>
@@ -145,30 +145,30 @@
   <form method="post" id="open-form" action="">
     <div class="modal-head">
       <div>
-        <h3 id="open-title">Open a new check</h3>
+        <h3 id="open-title">Yeni adisyon aç</h3>
         <p class="modal-sub" id="open-sub"></p>
       </div>
-      <button type="button" class="icon-btn" data-close aria-label="Close">×</button>
+      <button type="button" class="icon-btn" data-close aria-label="Kapat">×</button>
     </div>
     <div class="modal-body">
       <label class="field">
-        <span>Waiter</span>
+        <span>Garson</span>
         <select name="waiter_id" required>
-          <option value="" disabled selected>Choose a waiter…</option>
+          <option value="" disabled selected>Garson seçin…</option>
           {% for w in waiters %}
           <option value="{{ w.WaiterID }}">{{ w.WaiterName }}</option>
           {% endfor %}
         </select>
       </label>
       <label class="field">
-        <span>Number of guests</span>
+        <span>Misafir sayısı</span>
         <input type="number" name="guest_count" min="1" max="30" value="2" required>
       </label>
-      <p class="hint">Calls <code>dbo.usp_OpenCheck</code>. The table must be Empty, the waiter active and the guest count between 1 and 30; the table becomes Occupied.</p>
+      <p class="hint">Masa boş olmalı, garson aktif olmalı ve misafir sayısı 1–30 arasında olmalıdır. Adisyon açıldığında masa Dolu olur.</p>
     </div>
     <div class="modal-foot">
-      <button type="button" class="btn ghost" data-close>Cancel</button>
-      <button type="submit" class="btn primary">Open check</button>
+      <button type="button" class="btn ghost" data-close>İptal</button>
+      <button type="submit" class="btn primary">Adisyon aç</button>
     </div>
   </form>
 </dialog>

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   CafeCheckDB web interface
-   Palette follows the project presentation: navy / blue / amber,
-   green = Empty, red = Occupied (interface colours only).
+   CafeCheckDB web arayüzü
+   Palet proje sunumunu takip eder: navy / blue / amber,
+   yeşil = Boş, kırmızı = Dolu (yalnızca arayüz renkleri).
    ========================================================================== */
 :root {
   --navy: #1f3864;
@@ -61,7 +61,7 @@ code {
 .strong { font-weight: 600; }
 
 /* --------------------------------------------------------------------------
-   Top bar
+   Üst çubuk
    -------------------------------------------------------------------------- */
 .topbar {
   position: sticky;
@@ -159,7 +159,7 @@ code {
 .db-pill .sep { opacity: .5; }
 
 /* --------------------------------------------------------------------------
-   Page shell
+   Sayfa iskeleti
    -------------------------------------------------------------------------- */
 .page {
   flex: 1;
@@ -205,7 +205,7 @@ code {
 }
 
 /* --------------------------------------------------------------------------
-   Flash messages
+   Bildirim mesajları
    -------------------------------------------------------------------------- */
 .flash-stack {
   display: flex;
@@ -267,7 +267,7 @@ code {
 .flash-close:hover { opacity: 1; }
 
 /* --------------------------------------------------------------------------
-   KPI cards
+   KPI kartları
    -------------------------------------------------------------------------- */
 .kpi-grid {
   display: grid;
@@ -338,7 +338,7 @@ code {
 }
 
 /* --------------------------------------------------------------------------
-   Panels and common bits
+   Paneller ve ortak parçalar
    -------------------------------------------------------------------------- */
 .panel {
   background: var(--card);
@@ -435,7 +435,7 @@ code {
 .empty-state.big strong { font-size: 15px; color: var(--navy); }
 
 /* --------------------------------------------------------------------------
-   Dashboard
+   Masa durumu (gösterge paneli)
    -------------------------------------------------------------------------- */
 .dash-grid {
   display: grid;
@@ -665,7 +665,7 @@ code {
 .flow code { font-size: 11.5px; }
 
 /* --------------------------------------------------------------------------
-   Data tables
+   Veri tabloları
    -------------------------------------------------------------------------- */
 .table-wrap { overflow-x: auto; }
 
@@ -714,7 +714,7 @@ table.data tr.muted-row td { color: var(--muted); }
 table.data tr.muted-row td.strong { font-weight: 500; }
 
 /* --------------------------------------------------------------------------
-   Buttons and forms
+   Butonlar ve formlar
    -------------------------------------------------------------------------- */
 .btn {
   display: inline-flex;
@@ -840,7 +840,7 @@ table.data tr.muted-row td.strong { font-weight: 500; }
 .segmented input:focus-visible + span { box-shadow: 0 0 0 3px rgba(46, 117, 182, .25); }
 
 /* --------------------------------------------------------------------------
-   Check detail
+   Adisyon detayı
    -------------------------------------------------------------------------- */
 .crumbs {
   display: flex;
@@ -995,7 +995,7 @@ table.data tr.muted-row td.strong { font-weight: 500; }
 .trail dd { margin: 0; color: #334155; }
 
 /* --------------------------------------------------------------------------
-   Checks list
+   Adisyon listesi
    -------------------------------------------------------------------------- */
 .filter-row {
   display: flex;
@@ -1037,7 +1037,7 @@ table.data tr.muted-row td.strong { font-weight: 500; }
 .filter-tab.active .count { background: rgba(255, 255, 255, .2); }
 
 /* --------------------------------------------------------------------------
-   Reports
+   Raporlar
    -------------------------------------------------------------------------- */
 .report-grid {
   display: grid;
@@ -1205,7 +1205,7 @@ table.data tr.muted-row td.strong { font-weight: 500; }
 .chart-checks { margin-top: 2px; font-size: 11px; color: var(--muted); white-space: nowrap; }
 
 /* --------------------------------------------------------------------------
-   Dialog
+   Pencere (modal)
    -------------------------------------------------------------------------- */
 dialog.modal {
   width: min(440px, calc(100vw - 32px));
@@ -1260,7 +1260,7 @@ dialog.modal::backdrop { background: rgba(15, 23, 42, .55); backdrop-filter: blu
 }
 
 /* --------------------------------------------------------------------------
-   Error page
+   Hata sayfası
    -------------------------------------------------------------------------- */
 .error-panel {
   display: flex;
@@ -1293,7 +1293,7 @@ dialog.modal::backdrop { background: rgba(15, 23, 42, .55); backdrop-filter: blu
 }
 
 /* --------------------------------------------------------------------------
-   Footer
+   Alt bilgi
    -------------------------------------------------------------------------- */
 .footer { border-top: 1px solid var(--line); background: #fff; }
 
@@ -1312,7 +1312,7 @@ dialog.modal::backdrop { background: rgba(15, 23, 42, .55); backdrop-filter: blu
 .footer strong { color: var(--navy); }
 
 /* --------------------------------------------------------------------------
-   Responsive
+   Duyarlı yerleşim
    -------------------------------------------------------------------------- */
 @media (max-width: 1080px) {
   .dash-grid, .check-grid { grid-template-columns: 1fr; }

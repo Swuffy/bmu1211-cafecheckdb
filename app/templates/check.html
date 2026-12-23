@@ -1,37 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Check #{{ check.CheckID }}{% endblock %}
+{% block title %}Adisyon #{{ check.CheckID }}{% endblock %}
 
 {% block content %}
 <nav class="crumbs" aria-label="Breadcrumb">
-  <a href="{{ url_for('checks') }}">← All checks</a>
+  <a href="{{ url_for('checks') }}">← Tüm adisyonlar</a>
   <span class="crumb-sep">/</span>
-  <span>Check #{{ check.CheckID }}</span>
+  <span>Adisyon #{{ check.CheckID }}</span>
 </nav>
 
 <section class="panel check-head">
   <div class="ch-left">
     <div class="ch-title-row">
-      <h1>Check #{{ check.CheckID }}</h1>
-      <span class="badge {{ 'info' if check.Status == 'Open' else 'ok' if check.Status == 'Closed' else 'muted' }}">{{ check.Status }}</span>
+      <h1>Adisyon #{{ check.CheckID }}</h1>
+      <span class="badge {{ 'info' if check.Status == 'Open' else 'ok' if check.Status == 'Closed' else 'muted' }}">{{ 'Açık' if check.Status == 'Open' else 'Kapalı' if check.Status == 'Closed' else 'İptal' }}</span>
     </div>
     <div class="ch-meta">
-      <span><strong>Table {{ check.TableNumber }}</strong> <em>{{ check.Location }} · {{ check.Capacity }} seats</em></span>
-      <span>{{ check.GuestCount }} guest{{ 's' if check.GuestCount != 1 }}</span>
-      <span>Waiter: {{ check.WaiterName }}</span>
-      <span>Opened {{ check.OpenTime|dt }}</span>
-      {% if check.CloseTime %}<span>Closed {{ check.CloseTime|dt }}</span>{% endif %}
-      <span>{{ check.Minutes }} min</span>
+      <span><strong>Masa {{ check.TableNumber }}</strong> <em>{{ check.Location|loc }} · {{ check.Capacity }} kişilik</em></span>
+      <span>{{ check.GuestCount }} misafir</span>
+      <span>Garson: {{ check.WaiterName }}</span>
+      <span>Açılış {{ check.OpenTime|dt }}</span>
+      {% if check.CloseTime %}<span>Kapanış {{ check.CloseTime|dt }}</span>{% endif %}
+      <span>{{ check.Minutes }} dk</span>
     </div>
   </div>
   <div class="ch-right">
     <div class="ch-total">
-      <span class="ch-total-label">{{ 'Running bill' if check.Status == 'Open' else 'Bill total' }} · <code>fn_GetCheckTotal</code></span>
+      <span class="ch-total-label">{{ 'Çalışan hesap' if check.Status == 'Open' else 'Hesap toplamı' }} · <code>fn_GetCheckTotal</code></span>
       <span class="ch-total-value">{{ check.BillTotal|money }} <small>TL</small></span>
     </div>
     {% if check.Status == 'Open' %}
     <form method="post" action="{{ url_for('close_check', check_id=check.CheckID) }}"
-          onsubmit="return confirm('Close check #{{ check.CheckID }}?\n\nBill total: {{ check.BillTotal|money }} TL\n\nOrder lines can no longer be changed after closing.');">
-      <button class="btn warn" type="submit">Close check</button>
+          onsubmit="return confirm('Adisyon #{{ check.CheckID }} kapatılsın mı?\n\nHesap toplamı: {{ check.BillTotal|money }} TL\n\nKapatıldıktan sonra sipariş kalemleri değiştirilemez.');">
+      <button class="btn warn" type="submit">Adisyonu kapat</button>
     </form>
     {% endif %}
   </div>
@@ -41,16 +41,16 @@
   <div class="check-main">
     <section class="panel">
       <div class="panel-head">
-        <h2>Order lines</h2>
-        <span class="badge muted">{{ lines|length }} line{{ 's' if lines|length != 1 }} · {{ item_count }} item{{ 's' if item_count != 1 }}</span>
+        <h2>Sipariş kalemleri</h2>
+        <span class="badge muted">{{ lines|length }} kalem · {{ item_count }} adet</span>
       </div>
       {% if lines %}
       <div class="table-wrap">
         <table class="data">
           <thead>
             <tr>
-              <th>Product</th><th>Category</th><th class="num">Qty</th>
-              <th class="num">Unit price</th><th class="num">Line total</th><th>Added</th>
+              <th>Ürün</th><th>Kategori</th><th class="num">Adet</th>
+              <th class="num">Birim fiyat</th><th class="num">Kalem toplam</th><th>Eklenme</th>
               {% if check.Status == 'Open' %}<th></th>{% endif %}
             </tr>
           </thead>
@@ -66,8 +66,8 @@
               {% if check.Status == 'Open' %}
               <td class="num">
                 <form method="post" action="{{ url_for('remove_item', check_id=check.CheckID, product_id=l.ProductID) }}"
-                      onsubmit="return confirm('Remove {{ l.ProductName }} from check #{{ check.CheckID }}?');">
-                  <button type="submit" class="btn tiny danger-ghost">Remove</button>
+                      onsubmit="return confirm('{{ l.ProductName }} silinsin mi? (Adisyon #{{ check.CheckID }})');">
+                  <button type="submit" class="btn tiny danger-ghost">Sil</button>
                 </form>
               </td>
               {% endif %}
@@ -76,7 +76,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="4" class="num">Total</td>
+              <td colspan="4" class="num">Toplam</td>
               <td class="num">{{ check.BillTotal|money }} TL</td>
               <td colspan="{{ 2 if check.Status == 'Open' else 1 }}"></td>
             </tr>
@@ -85,8 +85,8 @@
       </div>
       {% else %}
       <div class="empty-state big">
-        <strong>No items yet.</strong>
-        {% if check.Status == 'Open' %}Use the panel on the right to add the first item. An empty check cannot be closed.{% else %}This check has no order lines.{% endif %}
+        <strong>Henüz kalem yok.</strong>
+        {% if check.Status == 'Open' %}İlk kalemi sağdaki panelden ekleyin. Boş adisyon kapatılamaz.{% else %}Bu adisyonda sipariş kalemi yok.{% endif %}
       </div>
       {% endif %}
     </section>
@@ -94,25 +94,25 @@
     {% if payments %}
     <section class="panel">
       <div class="panel-head">
-        <h2>Payments</h2>
-        <span class="badge {{ 'ok' if balance == 0 else 'warn' }}">{{ 'Paid in full' if balance == 0 else 'Partially paid' }}</span>
+        <h2>Ödemeler</h2>
+        <span class="badge {{ 'ok' if balance == 0 else 'warn' }}">{{ 'Tam ödendi' if balance == 0 else 'Kısmen ödendi' }}</span>
       </div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>#</th><th>Method</th><th>Paid at</th><th class="num">Amount</th></tr></thead>
+          <thead><tr><th>#</th><th>Yöntem</th><th>Ödeme zamanı</th><th class="num">Tutar</th></tr></thead>
           <tbody>
             {% for p in payments %}
             <tr>
               <td class="muted">{{ p.PaymentID }}</td>
-              <td><span class="pay-tag {{ p.PaymentType|lower }}">{{ p.PaymentType }}</span></td>
+              <td><span class="pay-tag {{ p.PaymentType|lower }}">{{ 'Nakit' if p.PaymentType == 'Cash' else 'Kart' }}</span></td>
               <td>{{ p.PaidAt|dt }}</td>
               <td class="num strong">{{ p.Amount|money }} TL</td>
             </tr>
             {% endfor %}
           </tbody>
           <tfoot>
-            <tr><td colspan="3" class="num">Total paid</td><td class="num">{{ paid|money }} TL</td></tr>
-            {% if balance > 0 %}<tr><td colspan="3" class="num">Remaining balance</td><td class="num">{{ balance|money }} TL</td></tr>{% endif %}
+            <tr><td colspan="3" class="num">Toplam ödenen</td><td class="num">{{ paid|money }} TL</td></tr>
+            {% if balance > 0 %}<tr><td colspan="3" class="num">Kalan bakiye</td><td class="num">{{ balance|money }} TL</td></tr>{% endif %}
           </tfoot>
         </table>
       </div>
@@ -123,12 +123,12 @@
   <aside class="check-side">
     {% if check.Status == 'Open' %}
     <section class="panel add-panel">
-      <h2>Add item</h2>
-      <p class="sub">Only active products are listed (<code>PRODUCT.IsActive = 1</code>).</p>
+      <h2>Ürün ekle</h2>
+      <p class="sub">Sadece aktif ürünler listelenir (<code>PRODUCT.IsActive = 1</code>).</p>
       <form method="post" action="{{ url_for('add_item', check_id=check.CheckID) }}" class="stack" id="add-form">
         <label class="field">
-          <span>Product</span>
-          <input type="search" id="product-filter" placeholder="Type to filter products…" autocomplete="off">
+          <span>Ürün</span>
+          <input type="search" id="product-filter" placeholder="Ürün filtrele…" autocomplete="off">
           <select name="product_id" id="product-select" size="12" required>
             {% for cat in categories %}
             <optgroup label="{{ cat.CategoryName }}">
@@ -140,61 +140,61 @@
           </select>
         </label>
         <label class="field">
-          <span>Quantity</span>
+          <span>Adet</span>
           <input type="number" name="quantity" id="qty-input" min="1" max="100" value="1" required>
         </label>
-        <button type="submit" class="btn primary block">Add to check</button>
-        <p class="hint">Calls <code>dbo.usp_AddItemToCheck</code>. Adding a product that is already on the check increases its quantity; the current menu price is copied to the line as a price snapshot.</p>
+        <button type="submit" class="btn primary block">Adisyona ekle</button>
+        <p class="hint">Adisyonda zaten olan bir ürün tekrar eklenirse adedi artar. Ürünün güncel menü fiyatı sipariş satırına kaydedilir.</p>
       </form>
     </section>
     {% elif check.Status == 'Closed' %}
     <section class="panel pay-panel">
-      <h2>Payment</h2>
+      <h2>Ödeme</h2>
       {% if balance > 0 %}
-        <p class="sub">Bill total <strong>{{ check.BillTotal|money }} TL</strong> · paid <strong>{{ paid|money }} TL</strong>. Remaining balance:</p>
+        <p class="sub">Hesap toplamı <strong>{{ check.BillTotal|money }} TL</strong> · ödenen <strong>{{ paid|money }} TL</strong>. Kalan bakiye:</p>
         <div class="balance-box">{{ balance|money }} <small>TL</small></div>
         <form method="post" action="{{ url_for('pay', check_id=check.CheckID) }}" class="stack"
-              onsubmit="return confirm('Record this payment for check #{{ check.CheckID }}?');">
+              onsubmit="return confirm('Adisyon #{{ check.CheckID }} için bu ödeme kaydedilsin mi?');">
           <label class="field">
-            <span>Amount (TL)</span>
+            <span>Tutar (TL)</span>
             <input type="number" name="amount" step="0.01" min="0.01" max="{{ '%.2f'|format(balance) }}" value="{{ '%.2f'|format(balance) }}" required>
           </label>
           <div class="field">
-            <span>Payment type</span>
+            <span>Ödeme tipi</span>
             <div class="segmented">
-              <label><input type="radio" name="payment_type" value="Cash" checked><span>Cash</span></label>
-              <label><input type="radio" name="payment_type" value="Card"><span>Card</span></label>
+              <label><input type="radio" name="payment_type" value="Cash" checked><span>Nakit</span></label>
+              <label><input type="radio" name="payment_type" value="Card"><span>Kart</span></label>
             </div>
           </div>
-          <button type="submit" class="btn primary block">Record payment</button>
-          <p class="hint">Inserts into <code>dbo.PAYMENT</code>. <code>TR_PAYMENT_ValidatePayment</code> rejects payments for open checks and any amount above the bill total. Lower the amount to take a split payment (cash + card).</p>
+          <button type="submit" class="btn primary block">Ödemeyi kaydet</button>
+          <p class="hint">Tutarı düşürerek hesabı parça parça ödeyebilirsiniz (örneğin bir kısmı nakit, kalanı kart). Açık adisyonlara ödeme alınmaz ve hesap toplamını aşan ödeme kabul edilmez.</p>
         </form>
       {% else %}
         <div class="paid-box">
           <span class="paid-icon">✓</span>
-          <strong>Paid in full</strong>
-          <span>{{ paid|money }} TL collected{% if payments|length > 1 %} in {{ payments|length }} instalments{% endif %}.</span>
+          <strong>Tam ödendi</strong>
+          <span>{{ paid|money }} TL toplandı{% if payments|length > 1 %} {{ payments|length }} taksit halinde{% endif %}.</span>
         </div>
-        <p class="hint">The check is closed and fully paid. Another payment would exceed the bill total and is rejected by <code>TR_PAYMENT_ValidatePayment</code>.</p>
+        <p class="hint">Adisyon kapalı ve hesabın tamamı ödendi. Başka bir ödeme hesap toplamını aşacağı için kabul edilmez.</p>
       {% endif %}
     </section>
     {% else %}
     <section class="panel">
-      <h2>Cancelled check</h2>
-      <p class="sub">This check was cancelled. Order lines and payments are read-only.</p>
+      <h2>İptal edilmiş adisyon</h2>
+      <p class="sub">Bu adisyon iptal edilmiş. Sipariş kalemleri ve ödemeler salt-okunurdur.</p>
     </section>
     {% endif %}
 
     <section class="panel mini-panel">
-      <h2>Database trail</h2>
+      <h2>Veritabanı izi</h2>
       <dl class="trail">
-        <dt>Table</dt><dd>{{ check.TableNumber }} · {{ check.Location }} <span class="muted">({{ check.Capacity }} seats)</span></dd>
-        <dt>Check status</dt><dd><code>{{ check.Status }}</code></dd>
-        <dt>Bill total</dt><dd><code>fn_GetCheckTotal({{ check.CheckID }})</code> = {{ check.BillTotal|money }} TL</dd>
-        <dt>Payments</dt><dd>{{ payments|length }} row{{ 's' if payments|length != 1 }} in <code>PAYMENT</code></dd>
+        <dt>Masa</dt><dd>{{ check.TableNumber }} · {{ check.Location|loc }} <span class="muted">({{ check.Capacity }} kişilik)</span></dd>
+        <dt>Adisyon durumu</dt><dd><code>{{ check.Status }}</code></dd>
+        <dt>Hesap toplamı</dt><dd><code>fn_GetCheckTotal({{ check.CheckID }})</code> = {{ check.BillTotal|money }} TL</dd>
+        <dt>Ödemeler</dt><dd>{{ payments|length }} satır <code>PAYMENT</code> tablosunda</dd>
       </dl>
       {% if check.Status == 'Open' %}
-      <p class="hint">While the check is Open, its table stays <code>Occupied</code> (kept in sync by <code>TR_CHECK_SyncTableStatus</code>).</p>
+      <p class="hint">Adisyon Açık olduğu sürece masası Dolu (<code>Occupied</code>) kalır; masa durumu tetikleyiciyle otomatik güncellenir.</p>
       {% endif %}
     </section>
   </aside>

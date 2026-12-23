@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Checks{% endblock %}
+{% block title %}Adisyonlar{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Checks</h1>
-    <p class="page-sub">Every check (adisyon) in the database, newest first. Totals are computed on demand with <code>fn_GetCheckTotal</code> – they are never stored.</p>
+    <h1>Adisyonlar</h1>
+    <p class="page-sub">Veritabanındaki her adisyon, en yenisi önce. Toplamlar <code>fn_GetCheckTotal</code> ile talep anında hesaplanır – asla saklanmaz.</p>
   </div>
 </div>
 
 <section class="panel">
-  <div class="filter-row" role="tablist" aria-label="Filter checks by status">
-    {% for s in ['All', 'Open', 'Closed', 'Cancelled'] %}
-    <a href="{{ url_for('checks', status=s) }}" class="filter-tab {{ 'active' if status == s }}">
-      {{ s }} <span class="count">{{ counts[s] }}</span>
+  <div class="filter-row" role="tablist" aria-label="Adisyonları duruma göre filtrele">
+    {% for value, label in [('All', 'Hepsi'), ('Open', 'Açık'), ('Closed', 'Kapalı'), ('Cancelled', 'İptal')] %}
+    <a href="{{ url_for('checks', status=value) }}" class="filter-tab {{ 'active' if status == value }}">
+      {{ label }} <span class="count">{{ counts[value] }}</span>
     </a>
     {% endfor %}
   </div>
@@ -23,37 +23,37 @@
     <table class="data">
       <thead>
         <tr>
-          <th>Check</th><th>Table</th><th>Waiter</th><th class="num">Guests</th>
-          <th>Opened</th><th>Closed</th><th>Status</th>
-          <th class="num">Bill total</th><th class="num">Paid</th><th class="num">Balance</th><th></th>
+          <th>Adisyon</th><th>Masa</th><th>Garson</th><th class="num">Misafir</th>
+          <th>Açılış</th><th>Kapanış</th><th>Durum</th>
+          <th class="num">Hesap toplamı</th><th class="num">Ödenen</th><th class="num">Bakiye</th><th></th>
         </tr>
       </thead>
       <tbody>
         {% for c in checks %}
         <tr>
           <td class="strong"><a class="row-link" href="{{ url_for('check_detail', check_id=c.CheckID) }}">#{{ c.CheckID }}</a></td>
-          <td>Table {{ c.TableNumber }} <span class="muted">· {{ c.Location }}</span></td>
+          <td>Masa {{ c.TableNumber }} <span class="muted">· {{ c.Location|loc }}</span></td>
           <td>{{ c.WaiterName }}</td>
           <td class="num">{{ c.GuestCount }}</td>
           <td>{{ c.OpenTime|dt }}</td>
           <td>{{ c.CloseTime|dt }}</td>
-          <td><span class="badge {{ 'info' if c.Status == 'Open' else 'ok' if c.Status == 'Closed' else 'muted' }}">{{ c.Status }}</span></td>
+          <td><span class="badge {{ 'info' if c.Status == 'Open' else 'ok' if c.Status == 'Closed' else 'muted' }}">{{ 'Açık' if c.Status == 'Open' else 'Kapalı' if c.Status == 'Closed' else 'İptal' }}</span></td>
           <td class="num strong">{{ c.BillTotal|money }} TL</td>
           <td class="num">{{ c.PaidTotal|money }} TL</td>
           <td class="num">
             {% if c.Status == 'Closed' %}
-              {% if c.BillTotal > c.PaidTotal %}<span class="badge warn">{{ (c.BillTotal - c.PaidTotal)|money }} TL due</span>
-              {% else %}<span class="badge ok">Paid</span>{% endif %}
+              {% if c.BillTotal > c.PaidTotal %}<span class="badge warn">{{ (c.BillTotal - c.PaidTotal)|money }} TL bakiye</span>
+              {% else %}<span class="badge ok">Ödendi</span>{% endif %}
             {% else %}<span class="muted">—</span>{% endif %}
           </td>
-          <td class="num"><a class="btn tiny ghost" href="{{ url_for('check_detail', check_id=c.CheckID) }}">Open →</a></td>
+          <td class="num"><a class="btn tiny ghost" href="{{ url_for('check_detail', check_id=c.CheckID) }}">Aç →</a></td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="empty-state big">No checks with status “{{ status }}”.</div>
+  <div class="empty-state big">{% if status == 'All' %}Henüz adisyon yok.{% else %}"{{ {'Open': 'Açık', 'Closed': 'Kapalı', 'Cancelled': 'İptal'}[status] }}" durumunda adisyon yok.{% endif %}</div>
   {% endif %}
 </section>
 {% endblock %}
