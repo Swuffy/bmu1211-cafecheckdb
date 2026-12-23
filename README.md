@@ -10,7 +10,7 @@ Bu klasör dönem projesinin tamamını içerir: T-SQL betiği, proje raporu (DO
 
 | Dosya | Açıklama |
 | --- | --- |
-| `BMU1211_Takim00_Betik.sql` | Eksiksiz T-SQL betiği (7 bölüm, 1.608 satır). `CafeCheckDB` veritabanını sıfırdan oluşturur, örnek verileri yükler, DML gösterilerini, 12 sorguyu, görünümleri, dizinleri, saklı yordamları, işlevi, tetikleyicileri, güvenliği, işlem (transaction) ve yedekleme/geri yükleme gösterilerini çalıştırır. |
+| `BMU1211_Takim00_Betik.sql` | Eksiksiz T-SQL betiği (7 bölüm, 1.613 satır). `CafeCheckDB` veritabanını sıfırdan oluşturur, örnek verileri yükler, DML gösterilerini, 12 sorguyu, görünümleri, dizinleri, saklı yordamları, işlevi, tetikleyicileri, güvenliği, işlem (transaction) ve yedekleme/geri yükleme gösterilerini çalıştırır. |
 | `BMU1211_Takim00_Rapor.pdf` | Proje raporu, 86 sayfa, A4. Nihai teslim biçimi. |
 | `BMU1211_Takim00_Rapor.docx` | Raporun düzenlenebilir kaynağı (aynı içerik, Word içindekiler alanı, canlı çapraz başvurular düz metin). |
 | `BMU1211_Takim00_Sunum.pptx` | Sunum, 15 slayt, 16:9. |
@@ -31,12 +31,12 @@ Tüm kişisel bilgiler kurgusal yer tutuculardır. DOCX ve PPTX içinde `[` veya
 
 | Yer tutucu | Nerede |
 | --- | --- |
-| `Team 00 (Takım 00)` / `Team 00` / `Takım 00` | Rapor kapağı, beyan, içindekiler, altbilgiler; slayt 1, slayt altbilgileri; dosya adları; betik başlık yorumu |
-| `[Student 1 Full Name]`, `[Student 2 Full Name]` | Rapor kapağı, beyan, Ek B; slayt 1 |
-| `[Student Number]` | Rapor kapağı, beyan, Ek B |
-| `[Instructor Full Name]` | Rapor kapağı; slayt 1 |
-| `[Department / Programme]`, `[Faculty / University]` | Rapor kapağı; slayt 1 |
-| `[DD Month YYYY]`, `[DD.MM.YYYY]` | Rapor kapağı, beyan, Ek B; slayt 1 |
+| `Takım 00` | Rapor kapağı, beyan, içindekiler, altbilgiler; slayt 1, slayt altbilgileri; dosya adları; betik başlık yorumu |
+| `[Öğrenci 1 Ad Soyad]`, `[Öğrenci 2 Ad Soyad]` | Rapor kapağı, beyan, Ek B; slayt 1 |
+| `[Öğrenci Numarası]` | Rapor kapağı, beyan, Ek B |
+| `[Ders Sorumlusu Ad Soyad]` | Rapor kapağı; slayt 1 |
+| `[Bölüm / Program]`, `[Fakülte / Üniversite]` | Rapor kapağı; slayt 1 |
+| `[GG Ay YYYY]`, `[GG.AA.YYYY]` | Rapor kapağı, beyan, Ek B; slayt 1 |
 | İmza hücreleri (boş) | Rapor beyanı ve Ek B (yazdırdıktan sonra imzalayın veya görsel ekleyin) |
 
 Raporda ayrıca **Çizelge 1.3**'ü (takım üyeleri ve görev dağılımı) ve isimler ya da iş bölümü farklıysa **Ek B'deki katkı beyanını** güncelleyin.
