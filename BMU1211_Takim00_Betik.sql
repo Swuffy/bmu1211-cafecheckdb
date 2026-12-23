@@ -1,22 +1,22 @@
 ﻿/* =====================================================================
-   BMU1211 - DATABASE AND MANAGEMENT - TERM PROJECT
-   Project : Cafe and Restaurant Online Check/Tab System
-   Database: CafeCheckDB
-   Script  : BMU1211_Takim00_Betik.sql
-   Tested  : Microsoft SQL Server 2025 (17.0) - T-SQL / SSMS compatible
+   BMU1211 - VERİTABANI VE YÖNETİM - DÖNEM PROJESİ
+   Proje    : Kafe ve Restoran Online Adisyon / Hesap Sistemi
+   Veritabanı: CafeCheckDB
+   Betik    : BMU1211_Takim00_Betik.sql
+   Test     : Microsoft SQL Server 2025 (17.0) - T-SQL / SSMS uyumlu
    ---------------------------------------------------------------------
-   CONTENTS
-     1. DATABASE AND TABLES
-     2. SAMPLE DATA
-     3. DATA MANIPULATION (INSERT / UPDATE / DELETE)
-     4. QUERIES
-     5. VIEWS AND INDEXES
-     6. STORED PROCEDURES, FUNCTION AND TRIGGERS
-     7. SECURITY, TRANSACTION MANAGEMENT AND BACKUP/RESTORE
+   İÇİNDEKİLER
+     1. VERİTABANI VE TABLOLAR
+     2. ÖRNEK VERİLER
+     3. VERİ İŞLEME (INSERT / UPDATE / DELETE)
+     4. SORGULAR
+     5. GÖRÜNÜMLER VE DİZİNLER
+     6. SAKLI YORDAMLAR, İŞLEV VE TETİKLEYİCİLER
+     7. GÜVENLİK, İŞLEM YÖNETİMİ VE YEDEKLEME/GERİ YÜKLEME
    ===================================================================== */
 
 /* =====================================================================
-   1. DATABASE AND TABLES
+   1. VERİTABANI VE TABLOLAR
    ===================================================================== */
 USE master;
 GO
@@ -42,7 +42,7 @@ SET NOCOUNT ON;
 GO
 
 /* ---------------------------------------------------------------------
-   1.1 CATEGORY : menu categories (lookup table)
+   1.1 CATEGORY : menü kategorileri (arama tablosu)
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.CATEGORY (
     CategoryID     int           NOT NULL IDENTITY(1, 1),
@@ -57,7 +57,7 @@ CREATE TABLE dbo.CATEGORY (
 GO
 
 /* ---------------------------------------------------------------------
-   1.2 PRODUCT : menu products; current list price is kept here
+   1.2 PRODUCT : menü ürünleri; güncel liste fiyatı burada tutulur
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.PRODUCT (
     ProductID     int            NOT NULL IDENTITY(1, 1),
@@ -77,7 +77,7 @@ CREATE TABLE dbo.PRODUCT (
 GO
 
 /* ---------------------------------------------------------------------
-   1.3 WAITER : service staff
+   1.3 WAITER : servis personeli
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.WAITER (
     WaiterID     int          NOT NULL IDENTITY(1, 1),
@@ -97,9 +97,9 @@ CREATE TABLE dbo.WAITER (
 GO
 
 /* ---------------------------------------------------------------------
-   1.4 TABLE : dining tables. Status is the only status information
-       stored for the interface (N'Empty' = green, N'Occupied' = red);
-       colours themselves belong to the interface layer.
+   1.4 TABLE : yemek masaları. Arayüz için saklanan tek durum bilgisi
+       Status sütunudur (N'Empty' = yeşil, N'Occupied' = kırmızı);
+       renklerin kendisi arayüz katmanına aittir.
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.[TABLE] (
     TableID       int          NOT NULL IDENTITY(1, 1),
@@ -118,9 +118,9 @@ CREATE TABLE dbo.[TABLE] (
 GO
 
 /* ---------------------------------------------------------------------
-   1.5 CHECK : a customer check / tab (Turkish: ADISYON).
-       A check is opened on an occupied table and closed when the bill
-       is produced. CloseTime is NULL while the check is open.
+   1.5 CHECK : müşteri adisyonu / hesabı.
+       Adisyon dolu bir masada açılır ve hesap kesildiğinde kapatılır.
+       Adisyon açıkken CloseTime NULL değerdedir.
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.[CHECK] (
     CheckID       int          NOT NULL IDENTITY(1, 1),
@@ -147,9 +147,10 @@ CREATE TABLE dbo.[CHECK] (
 GO
 
 /* ---------------------------------------------------------------------
-   1.6 CHECK_DETAIL : M:N junction between CHECK and PRODUCT.
-       Primary key (CheckID, ProductID); UnitPrice is the price snapshot
-       taken when the item is ordered, not the current PRODUCT price.
+   1.6 CHECK_DETAIL : CHECK ile PRODUCT arasındaki M:N bağlantı tablosu.
+       Birincil anahtar (CheckID, ProductID); UnitPrice, ürün sipariş
+       edildiği anda alınan fiyat anlık görüntüsüdür, güncel PRODUCT
+       fiyatı değildir.
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.CHECK_DETAIL (
     CheckID       int            NOT NULL,
@@ -169,8 +170,8 @@ CREATE TABLE dbo.CHECK_DETAIL (
 GO
 
 /* ---------------------------------------------------------------------
-   1.7 PAYMENT : cash / card payments. A check may be paid in more than
-       one instalment (split payment); the sum may not exceed the bill.
+   1.7 PAYMENT : nakit / kart ödemeleri. Bir adisyon birden fazla
+       taksitte ödenebilir (parçalı ödeme); toplam ödeme hesabı aşamaz.
    --------------------------------------------------------------------- */
 CREATE TABLE dbo.PAYMENT (
     PaymentID     int            NOT NULL IDENTITY(1, 1),
@@ -187,16 +188,16 @@ CREATE TABLE dbo.PAYMENT (
 GO
 
 /* =====================================================================
-   2. SAMPLE DATA
-   All personal data below is fictional. Dates of the closed checks are
-   relative to the day on which the script is executed, so the "today"
-   queries always return meaningful rows.
+   2. ÖRNEK VERİLER
+   Aşağıdaki tüm kişisel veriler kurgusaldır. Kapatılmış adisyonların
+   tarihleri betiğin çalıştırıldığı güne göre göreli tanımlanmıştır;
+   böylece "bugün" sorguları her zaman anlamlı satırlar döndürür.
    ===================================================================== */
 DECLARE @Today     date = CAST(GETDATE() AS date);
 DECLARE @Yesterday date = DATEADD(DAY, -1, @Today);
 
 /* ---------------------------------------------------------------------
-   2.1 CATEGORY (10 rows)
+   2.1 CATEGORY (10 satır)
    --------------------------------------------------------------------- */
 SET IDENTITY_INSERT dbo.CATEGORY ON;
 INSERT INTO dbo.CATEGORY (CategoryID, CategoryName, Description, IsActive) VALUES
@@ -213,7 +214,7 @@ INSERT INTO dbo.CATEGORY (CategoryID, CategoryName, Description, IsActive) VALUE
 SET IDENTITY_INSERT dbo.CATEGORY OFF;
 
 /* ---------------------------------------------------------------------
-   2.2 PRODUCT (26 rows; ProductID 26 is inactive on purpose)
+   2.2 PRODUCT (26 satır; ProductID 26 bilinçli olarak pasiftir)
    --------------------------------------------------------------------- */
 SET IDENTITY_INSERT dbo.PRODUCT ON;
 INSERT INTO dbo.PRODUCT (ProductID, CategoryID, ProductName, UnitPrice, IsActive) VALUES
@@ -246,7 +247,7 @@ INSERT INTO dbo.PRODUCT (ProductID, CategoryID, ProductName, UnitPrice, IsActive
 SET IDENTITY_INSERT dbo.PRODUCT OFF;
 
 /* ---------------------------------------------------------------------
-   2.3 WAITER (10 rows, fictional phone numbers)
+   2.3 WAITER (10 satır, kurgusal telefon numaraları)
    --------------------------------------------------------------------- */
 SET IDENTITY_INSERT dbo.WAITER ON;
 INSERT INTO dbo.WAITER (WaiterID, FirstName, LastName, Phone, HireDate, IsActive) VALUES
@@ -263,7 +264,7 @@ INSERT INTO dbo.WAITER (WaiterID, FirstName, LastName, Phone, HireDate, IsActive
 SET IDENTITY_INSERT dbo.WAITER OFF;
 
 /* ---------------------------------------------------------------------
-   2.4 TABLE (10 rows, all initially Empty)
+   2.4 TABLE (10 satır, başlangıçta tümü Empty)
    --------------------------------------------------------------------- */
 SET IDENTITY_INSERT dbo.[TABLE] ON;
 INSERT INTO dbo.[TABLE] (TableID, TableNumber, Capacity, Location, Status) VALUES
@@ -280,7 +281,7 @@ INSERT INTO dbo.[TABLE] (TableID, TableNumber, Capacity, Location, Status) VALUE
 SET IDENTITY_INSERT dbo.[TABLE] OFF;
 
 /* ---------------------------------------------------------------------
-   2.5 CHECK (14 rows: 11 closed, 3 open)
+   2.5 CHECK (14 satır: 11 kapalı, 3 açık)
    --------------------------------------------------------------------- */
 SET IDENTITY_INSERT dbo.[CHECK] ON;
 INSERT INTO dbo.[CHECK] (CheckID, TableID, WaiterID, GuestCount, OpenTime, CloseTime, Status) VALUES
@@ -301,7 +302,7 @@ INSERT INTO dbo.[CHECK] (CheckID, TableID, WaiterID, GuestCount, OpenTime, Close
 SET IDENTITY_INSERT dbo.[CHECK] OFF;
 
 /* ---------------------------------------------------------------------
-   2.6 CHECK_DETAIL (53 rows). AddedAt is derived from the check OpenTime.
+   2.6 CHECK_DETAIL (53 satır). AddedAt, adisyonun OpenTime değerinden türetilir.
    --------------------------------------------------------------------- */
 INSERT INTO dbo.CHECK_DETAIL (CheckID, ProductID, Quantity, UnitPrice, AddedAt, Note)
 SELECT v.CheckID, v.ProductID, v.Quantity, v.UnitPrice,
@@ -364,7 +365,7 @@ FROM (VALUES
 JOIN dbo.[CHECK] AS C ON C.CheckID = v.CheckID;
 
 /* ---------------------------------------------------------------------
-   2.7 PAYMENT (13 rows; checks 1 and 7 are split Cash + Card)
+   2.7 PAYMENT (13 satır; adisyon 1 ve 7 Nakit + Kart olarak parçalı)
    --------------------------------------------------------------------- */
 INSERT INTO dbo.PAYMENT (CheckID, PaymentType, Amount, PaidAt)
 SELECT v.CheckID, v.PaymentType, v.Amount,
@@ -386,8 +387,8 @@ FROM (VALUES
 ) AS v (CheckID, DayOffset, PayMinutes, PaymentType, Amount);
 
 /* ---------------------------------------------------------------------
-   2.8 Synchronise TABLE.Status with the open checks of the sample data.
-       (The trigger that maintains this automatically is created later.)
+   2.8 TABLE.Status değerini örnek verilerdeki açık adisyonlarla eşitle.
+       (Bu eşitlemeyi otomatik yapan tetikleyici daha sonra oluşturulur.)
    --------------------------------------------------------------------- */
 UPDATE T
 SET Status = CASE WHEN EXISTS (SELECT 1 FROM dbo.[CHECK] AS C
@@ -395,7 +396,7 @@ SET Status = CASE WHEN EXISTS (SELECT 1 FROM dbo.[CHECK] AS C
                   THEN N'Occupied' ELSE N'Empty' END
 FROM dbo.[TABLE] AS T;
 
-/* Record counts after sample data entry */
+/* Örnek veri girişinden sonra kayıt sayıları */
 SELECT 'CATEGORY' AS TableName, COUNT(*) AS RecordCount FROM dbo.CATEGORY
 UNION ALL SELECT 'PRODUCT',      COUNT(*) FROM dbo.PRODUCT
 UNION ALL SELECT 'WAITER',       COUNT(*) FROM dbo.WAITER
@@ -406,97 +407,97 @@ UNION ALL SELECT 'PAYMENT',      COUNT(*) FROM dbo.PAYMENT;
 GO
 
 /* =====================================================================
-   3.1 CONSTRAINT TESTS (negative tests - no row is changed)
-   Each test attempts to violate one constraint; SQL Server rejects it.
+   3.1 KISIT TESTLERİ (negatif testler - hiçbir satır değişmez)
+   Her test bir kısıtı ihlal etmeye çalışır; SQL Server bunu reddeder.
    ===================================================================== */
 
-/* T1: UQ_TABLE_Number - two tables cannot have the same table number */
+/* T1: UQ_TABLE_Number - iki masa aynı masa numarasına sahip olamaz */
 BEGIN TRY
     INSERT INTO dbo.[TABLE] (TableNumber, Capacity, Location)
     VALUES (1, 2, N'Indoor');
-    PRINT N'UNEXPECTED: duplicate table number was accepted.';
+    PRINT N'BEKLENMEYEN: yinelenen masa numarası kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (UQ_TABLE_Number): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (UQ_TABLE_Number): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T2: CK_TABLE_Capacity - capacity must be between 1 and 20 */
+/* T2: CK_TABLE_Capacity - kapasite 1 ile 20 arasında olmalıdır */
 BEGIN TRY
     INSERT INTO dbo.[TABLE] (TableNumber, Capacity, Location)
     VALUES (11, 25, N'Indoor');
-    PRINT N'UNEXPECTED: capacity 25 was accepted.';
+    PRINT N'BEKLENMEYEN: kapasite 25 kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (CK_TABLE_Capacity): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (CK_TABLE_Capacity): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T3: CK_TABLE_Status - only Empty or Occupied is allowed */
+/* T3: CK_TABLE_Status - yalnızca Empty veya Occupied izin verilir */
 BEGIN TRY
     UPDATE dbo.[TABLE] SET Status = N'Reserved' WHERE TableID = 1;
-    PRINT N'UNEXPECTED: invalid table status was accepted.';
+    PRINT N'BEKLENMEYEN: geçersiz masa durumu kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (CK_TABLE_Status): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (CK_TABLE_Status): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T4: CK_PRODUCT_UnitPrice - a product price must be greater than zero */
+/* T4: CK_PRODUCT_UnitPrice - ürün fiyatı sıfırdan büyük olmalıdır */
 BEGIN TRY
     INSERT INTO dbo.PRODUCT (CategoryID, ProductName, UnitPrice)
     VALUES (1, N'Test Ürünü', 0.00);
-    PRINT N'UNEXPECTED: zero product price was accepted.';
+    PRINT N'BEKLENMEYEN: sıfır ürün fiyatı kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (CK_PRODUCT_UnitPrice): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (CK_PRODUCT_UnitPrice): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T5: CK_CHECK_Times - a check cannot close before it is opened */
+/* T5: CK_CHECK_Times - adisyon açılışından önce kapatılamaz */
 BEGIN TRY
     INSERT INTO dbo.[CHECK] (TableID, WaiterID, GuestCount, OpenTime, CloseTime, Status)
     VALUES (3, 1, 2, DATEADD(MINUTE, -30, SYSDATETIME()),
                       DATEADD(MINUTE, -40, SYSDATETIME()), N'Closed');
-    PRINT N'UNEXPECTED: negative check duration was accepted.';
+    PRINT N'BEKLENMEYEN: negatif adisyon süresi kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (CK_CHECK_Times): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (CK_CHECK_Times): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T6: CK_CHECK_GuestCount - guest count must be at least 1 */
+/* T6: CK_CHECK_GuestCount - misafir sayısı en az 1 olmalıdır */
 BEGIN TRY
     INSERT INTO dbo.[CHECK] (TableID, WaiterID, GuestCount, OpenTime, Status)
     VALUES (3, 1, 0, SYSDATETIME(), N'Open');
-    PRINT N'UNEXPECTED: guest count 0 was accepted.';
+    PRINT N'BEKLENMEYEN: misafir sayısı 0 kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (CK_CHECK_GuestCount): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (CK_CHECK_GuestCount): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T8: CK_PAYMENT_Type - only Cash or Card is allowed */
+/* T8: CK_PAYMENT_Type - yalnızca Cash veya Card izin verilir */
 BEGIN TRY
     INSERT INTO dbo.PAYMENT (CheckID, PaymentType, Amount, PaidAt)
     VALUES (1, N'Cheque', 10.00, SYSDATETIME());
-    PRINT N'UNEXPECTED: payment type Cheque was accepted.';
+    PRINT N'BEKLENMEYEN: Cheque ödeme türü kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected constraint error (CK_PAYMENT_Type): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen kısıt hatası (CK_PAYMENT_Type): ' + ERROR_MESSAGE();
 END CATCH;
 
-/* T9: PK_CHECK_DETAIL - product 8 already exists on check 1 */
+/* T9: PK_CHECK_DETAIL - ürün 8 zaten adisyon 1 içinde mevcut */
 BEGIN TRY
     INSERT INTO dbo.CHECK_DETAIL (CheckID, ProductID, Quantity, UnitPrice, AddedAt)
     VALUES (1, 8, 1, 95.00, SYSDATETIME());
-    PRINT N'UNEXPECTED: duplicate (CheckID, ProductID) was accepted.';
+    PRINT N'BEKLENMEYEN: yinelenen (CheckID, ProductID) kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected primary key error (PK_CHECK_DETAIL): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen birincil anahtar hatası (PK_CHECK_DETAIL): ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
 /* =====================================================================
-   3.2 DATA MANIPULATION (INSERT / UPDATE / DELETE)
+   3.2 VERİ İŞLEME (INSERT / UPDATE / DELETE)
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   3.2.1 INSERT : add a new product to the menu
+   3.2.1 INSERT : menüye yeni bir ürün ekleme
    --------------------------------------------------------------------- */
 INSERT INTO dbo.PRODUCT (CategoryID, ProductName, UnitPrice, IsActive)
 VALUES (10, N'Filtre Kahve', 80.00, 1);
@@ -506,7 +507,7 @@ FROM dbo.PRODUCT
 WHERE ProductName = N'Filtre Kahve';
 
 /* ---------------------------------------------------------------------
-   3.2.2 UPDATE : change the price of the newly added product
+   3.2.2 UPDATE : yeni eklenen ürünün fiyatını değiştirme
    --------------------------------------------------------------------- */
 UPDATE dbo.PRODUCT
 SET UnitPrice = 85.00
@@ -517,7 +518,7 @@ FROM dbo.PRODUCT
 WHERE ProductName = N'Filtre Kahve';
 
 /* ---------------------------------------------------------------------
-   3.2.3 DELETE : remove the newly added product (it has no order lines)
+   3.2.3 DELETE : yeni eklenen ürünü silme (sipariş satırı yok)
    --------------------------------------------------------------------- */
 DELETE FROM dbo.PRODUCT
 WHERE ProductName = N'Filtre Kahve';
@@ -525,20 +526,21 @@ WHERE ProductName = N'Filtre Kahve';
 SELECT COUNT(*) AS ProductCountAfterDelete FROM dbo.PRODUCT;
 
 /* ---------------------------------------------------------------------
-   3.2.4 Referential integrity test: a product that is referenced by
-       CHECK_DETAIL cannot be deleted (FK_CHECK_DETAIL_PRODUCT).
+   3.2.4 Referans bütünlüğü testi: CHECK_DETAIL tarafından referans
+       verilen bir ürün silinemez (FK_CHECK_DETAIL_PRODUCT).
    --------------------------------------------------------------------- */
 BEGIN TRY
     DELETE FROM dbo.PRODUCT WHERE ProductName = N'Çay';
-    PRINT N'UNEXPECTED: referenced product was deleted.';
+    PRINT N'BEKLENMEYEN: referans verilen ürün silindi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected foreign key error: ' + ERROR_MESSAGE();
+    PRINT N'Beklenen yabancı anahtar hatası: ' + ERROR_MESSAGE();
 END CATCH;
 
 /* ---------------------------------------------------------------------
-   3.2.5 UPDATE : raise the current list price of Latte from 85.00 to 90.00.
-       Existing order lines keep the price snapshot stored in CHECK_DETAIL.
+   3.2.5 UPDATE : Latte ürününün güncel liste fiyatını 85.00'ten 90.00'a
+       yükselt. Mevcut sipariş satırları CHECK_DETAIL içinde saklanan
+       fiyat anlık görüntüsünü korur.
    --------------------------------------------------------------------- */
 UPDATE dbo.PRODUCT
 SET UnitPrice = 90.00
@@ -552,8 +554,8 @@ WHERE P.ProductName = N'Latte'
 ORDER BY D.CheckID;
 
 /* ---------------------------------------------------------------------
-   3.2.6 DELETE : the customer at table 5 cancels one salad from open check 13.
-       The running bill total is shown before and after the delete.
+   3.2.6 DELETE : masa 5'teki müşteri açık adisyon 13'ten bir salatayı
+       iptal eder. Güncel hesap toplamı silme öncesi ve sonrasında gösterilir.
    --------------------------------------------------------------------- */
 SELECT C.CheckID, CAST(SUM(D.Quantity * D.UnitPrice) AS decimal(12, 2)) AS TotalBeforeDelete
 FROM dbo.[CHECK] AS C
@@ -572,12 +574,12 @@ GROUP BY C.CheckID;
 GO
 
 /* =====================================================================
-   4. QUERIES
+   4. SORGULAR
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   Q1: Best-selling products of the day (closed checks closed today),
-       top 5 by quantity sold.
+   Q1: Günün en çok satan ürünleri (bugün kapatılan adisyonlar),
+       satılan adede göre ilk 5.
    --------------------------------------------------------------------- */
 SELECT TOP (5)
        P.ProductName,
@@ -595,8 +597,8 @@ ORDER BY QuantitySold DESC, Revenue DESC;
 GO
 
 /* ---------------------------------------------------------------------
-   Q2: Revenue by waiter (closed checks). LEFT JOIN keeps waiters who
-       have no closed check yet, with zero revenue.
+   Q2: Garsona göre ciro (kapatılmış adisyonlar). LEFT JOIN, henüz
+       kapatılmış adisyonu olmayan garsonları sıfır ciro ile korur.
    --------------------------------------------------------------------- */
 SELECT W.WaiterID,
        W.FirstName + N' ' + W.LastName AS WaiterName,
@@ -611,8 +613,8 @@ ORDER BY TotalRevenue DESC, WaiterName;
 GO
 
 /* ---------------------------------------------------------------------
-   Q3: Currently open tables with their running bill. LEFT JOIN shows
-       an open check that has no items yet (running total 0).
+   Q3: Güncel olarak açık masalar ve güncel hesap toplamları. LEFT JOIN,
+       henüz kalemi olmayan açık adisyonu (güncel toplam 0) gösterir.
    --------------------------------------------------------------------- */
 SELECT T.TableNumber,
        W.FirstName + N' ' + W.LastName AS WaiterName,
@@ -632,7 +634,7 @@ ORDER BY T.TableNumber;
 GO
 
 /* ---------------------------------------------------------------------
-   Q4: Number and percentage of empty / occupied tables.
+   Q4: Boş / dolu masaların sayısı ve yüzdesi.
    --------------------------------------------------------------------- */
 SELECT T.Status,
        COUNT(*) AS TableCount,
@@ -643,7 +645,7 @@ ORDER BY T.Status;
 GO
 
 /* ---------------------------------------------------------------------
-   Q5: Waiters who have not closed any check yet (LEFT JOIN ... IS NULL).
+   Q5: Henüz hiç adisyon kapatmamış garsonlar (LEFT JOIN ... IS NULL).
    --------------------------------------------------------------------- */
 SELECT W.WaiterID,
        W.FirstName + N' ' + W.LastName AS WaiterName,
@@ -657,7 +659,7 @@ ORDER BY W.WaiterID;
 GO
 
 /* ---------------------------------------------------------------------
-   Q6: Products that have never been ordered (LEFT JOIN ... IS NULL).
+   Q6: Hiç sipariş edilmemiş ürünler (LEFT JOIN ... IS NULL).
    --------------------------------------------------------------------- */
 SELECT P.ProductID,
        P.ProductName,
@@ -672,8 +674,8 @@ ORDER BY CAT.CategoryName, P.ProductName;
 GO
 
 /* ---------------------------------------------------------------------
-   Q7: Payment method distribution: number of payments, number of checks
-       paid, total amount and share of total collected money.
+   Q7: Ödeme yöntemi dağılımı: ödeme sayısı, ödenen adisyon sayısı,
+       toplam tutar ve tahsil edilen toplam paranın payı.
    --------------------------------------------------------------------- */
 SELECT P.PaymentType,
        COUNT(*) AS PaymentCount,
@@ -686,8 +688,8 @@ ORDER BY TotalAmount DESC;
 GO
 
 /* ---------------------------------------------------------------------
-   Q8: Closed checks whose bill total is above the average closed check
-       total (subquery in HAVING).
+   Q8: Hesap toplamı, kapatılmış adisyonların ortalama hesap toplamının
+       üzerinde olan kapatılmış adisyonlar (HAVING içinde alt sorgu).
    --------------------------------------------------------------------- */
 SELECT C.CheckID,
        T.TableNumber,
@@ -714,8 +716,8 @@ ORDER BY BillTotal DESC;
 GO
 
 /* ---------------------------------------------------------------------
-   Q9: Waiters whose total revenue is above the average revenue of
-       waiters who have closed checks (subquery in HAVING).
+   Q9: Toplam cirosu, kapatılmış adisyonu olan garsonların ortalama
+       cirosunun üzerinde olan garsonlar (HAVING içinde alt sorgu).
    --------------------------------------------------------------------- */
 SELECT W.WaiterID,
        W.FirstName + N' ' + W.LastName AS WaiterName,
@@ -738,8 +740,8 @@ ORDER BY TotalRevenue DESC;
 GO
 
 /* ---------------------------------------------------------------------
-   Q10: Sales by category for closed checks; only categories with at
-        least 500.00 revenue (GROUP BY ... HAVING).
+   Q10: Kapatılmış adisyonlar için kategori bazında satışlar; yalnızca
+        en az 500.00 ciro üreten kategoriler (GROUP BY ... HAVING).
    --------------------------------------------------------------------- */
 SELECT CAT.CategoryName,
        COUNT(DISTINCT P.ProductID) AS ProductsSold,
@@ -755,15 +757,15 @@ ORDER BY Revenue DESC;
 GO
 
 /* ---------------------------------------------------------------------
-   Q11: Revenue and closed check count for each of the last 7 days.
-        A CTE builds the calendar so days without sales still appear.
+   Q11: Son 7 günün her biri için ciro ve kapatılmış adisyon sayısı.
+        Bir CTE takvimi oluşturur; böylece satış olmayan günler de görünür.
    --------------------------------------------------------------------- */
 WITH Last7Days AS (
     SELECT CAST(DATEADD(DAY, -d.n, CAST(GETDATE() AS date)) AS date) AS SaleDate
     FROM (VALUES (0), (1), (2), (3), (4), (5), (6)) AS d(n)
 )
 SELECT D.SaleDate,
-       FORMAT(D.SaleDate, N'ddd', N'en-US') AS DayName,
+       FORMAT(D.SaleDate, N'ddd', N'tr-TR') AS DayName,
        COUNT(DISTINCT C.CheckID) AS ClosedChecks,
        CAST(COALESCE(SUM(CD.Quantity * CD.UnitPrice), 0) AS decimal(12, 2)) AS Revenue
 FROM Last7Days AS D
@@ -775,8 +777,8 @@ ORDER BY D.SaleDate DESC;
 GO
 
 /* ---------------------------------------------------------------------
-   Q12: Closed checks paid in more than one instalment (split payment),
-        with cash and card portions separated.
+   Q12: Birden fazla taksitle ödenen kapatılmış adisyonlar (parçalı
+        ödeme); nakit ve kart kısımları ayrı ayrı gösterilir.
    --------------------------------------------------------------------- */
 SELECT C.CheckID,
        T.TableNumber,
@@ -796,12 +798,12 @@ ORDER BY C.CheckID;
 GO
 
 /* =====================================================================
-   5. VIEWS AND INDEXES
+   5. GÖRÜNÜMLER VE DİZİNLER
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   5.1 View : table status list for the interface. The interface colours
-       a row green when Status = N'Empty' and red when N'Occupied'.
+   5.1 View : arayüz için masa durum listesi. Arayüz, Status = N'Empty'
+       olan satırı yeşil, N'Occupied' olan satırı kırmızı gösterir.
    --------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_TableStatus AS
 SELECT T.TableID,
@@ -819,7 +821,7 @@ LEFT JOIN dbo.[CHECK] AS C
 GO
 
 /* ---------------------------------------------------------------------
-   5.2 View : open checks with their running bill total
+   5.2 View : açık adisyonlar ve güncel hesap toplamları
    --------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_OpenTableSummary AS
 SELECT C.CheckID,
@@ -843,7 +845,7 @@ GROUP BY C.CheckID, T.TableNumber, T.Capacity, C.GuestCount,
 GO
 
 /* ---------------------------------------------------------------------
-   5.3 View : daily product sales (one row per product per sale day)
+   5.3 View : günlük ürün satışları (satış günü başına ürün başına bir satır)
    --------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_DailyProductSales AS
 SELECT CAST(C.CloseTime AS date) AS SaleDate,
@@ -861,7 +863,7 @@ GROUP BY CAST(C.CloseTime AS date), P.ProductID, P.ProductName, CAT.CategoryName
 GO
 
 /* ---------------------------------------------------------------------
-   5.4 View : revenue by waiter (includes waiters with zero revenue)
+   5.4 View : garsona göre ciro (cirosu sıfır olan garsonlar dâhil)
    --------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_WaiterRevenue AS
 SELECT W.WaiterID,
@@ -876,58 +878,58 @@ GROUP BY W.WaiterID, W.FirstName, W.LastName;
 GO
 
 /* ---------------------------------------------------------------------
-   5.5 Indexes
+   5.5 Dizinler
    --------------------------------------------------------------------- */
 
-/* Business rule BR5: at most one open check per table. */
+/* İş kuralı BR5: masa başına en fazla bir açık adisyon. */
 CREATE UNIQUE NONCLUSTERED INDEX UX_CHECK_OneOpenPerTable
     ON dbo.[CHECK] (TableID)
     WHERE Status = N'Open';
 GO
 
-/* Daily sales and revenue-by-waiter reports filter on Status and CloseTime. */
+/* Günlük satış ve garsona göre ciro raporları Status ve CloseTime üzerinde filtreler. */
 CREATE NONCLUSTERED INDEX IX_CHECK_Status_CloseTime
     ON dbo.[CHECK] (Status, CloseTime)
     INCLUDE (TableID, WaiterID);
 GO
 
-/* Joins from WAITER to CHECK for the revenue-by-waiter query. */
+/* Garsona göre ciro sorgusu için WAITER'dan CHECK'e birleştirmeler. */
 CREATE NONCLUSTERED INDEX IX_CHECK_WaiterID
     ON dbo.[CHECK] (WaiterID)
     INCLUDE (Status, CloseTime);
 GO
 
-/* Product-based joins for best-selling products and category sales. */
+/* En çok satan ürünler ve kategori satışları için ürün tabanlı birleştirmeler. */
 CREATE NONCLUSTERED INDEX IX_CHECK_DETAIL_ProductID
     ON dbo.CHECK_DETAIL (ProductID)
     INCLUDE (CheckID, Quantity, UnitPrice);
 GO
 
-/* Payment totals and split-payment lookup per check. */
+/* Ödeme toplamları ve adisyon başına parçalı ödeme araması. */
 CREATE NONCLUSTERED INDEX IX_PAYMENT_CheckID
     ON dbo.PAYMENT (CheckID)
     INCLUDE (PaymentType, Amount, PaidAt);
 GO
 
-/* Constraint test T7: UX_CHECK_OneOpenPerTable rejects a second open check for table 2 */
-/* T7: UX_CHECK_OneOpenPerTable - table 2 already has open check 12 */
+/* Kısıt testi T7: UX_CHECK_OneOpenPerTable, masa 2 için ikinci açık adisyonu reddeder */
+/* T7: UX_CHECK_OneOpenPerTable - masa 2'de zaten açık adisyon 12 var */
 BEGIN TRY
     INSERT INTO dbo.[CHECK] (TableID, WaiterID, GuestCount, OpenTime, Status)
     VALUES (2, 1, 2, SYSDATETIME(), N'Open');
-    PRINT N'UNEXPECTED: a second open check was accepted for table 2.';
+    PRINT N'BEKLENMEYEN: masa 2 için ikinci açık adisyon kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected index error (UX_CHECK_OneOpenPerTable): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen dizin hatası (UX_CHECK_OneOpenPerTable): ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
 /* =====================================================================
-   6. STORED PROCEDURES, FUNCTION AND TRIGGERS
+   6. SAKLI YORDAMLAR, İŞLEV VE TETİKLEYİCİLER
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   6.1 Scalar function : current bill total of a check
-       (sum of quantity x price snapshot). Totals are never stored.
+   6.1 Skaler işlev : bir adisyonun güncel hesap toplamı
+       (miktar x fiyat anlık görüntüsü toplamı). Toplamlar hiçbir yerde saklanmaz.
    --------------------------------------------------------------------- */
 CREATE FUNCTION dbo.fn_GetCheckTotal (@CheckID int)
 RETURNS decimal(12, 2)
@@ -945,9 +947,9 @@ END;
 GO
 
 /* ---------------------------------------------------------------------
-   6.2 Trigger : keep TABLE.Status in sync with open checks.
-       BR10 - a table is Occupied while it has an open check and becomes
-       Empty again when that check is closed, cancelled or deleted.
+   6.2 Tetikleyici : TABLE.Status değerini açık adisyonlarla eşit tutar.
+       BR10 - açık adisyonu olan masa Occupied kalır, adisyon kapatılınca,
+       iptal edilince veya silinince yeniden Empty olur.
    --------------------------------------------------------------------- */
 CREATE TRIGGER dbo.TR_CHECK_SyncTableStatus
 ON dbo.[CHECK]
@@ -968,8 +970,9 @@ END;
 GO
 
 /* ---------------------------------------------------------------------
-   6.3 Trigger : order lines of a closed or cancelled check are read-only.
-       BR9 - a check that is not open cannot receive, change or lose items.
+   6.3 Tetikleyici : kapatılmış veya iptal edilmiş adisyonun sipariş
+       satırları salt okunurdur. BR9 - açık olmayan bir adisyona kalem
+       eklenemez, değiştirilemez veya silinemez.
    --------------------------------------------------------------------- */
 CREATE TRIGGER dbo.TR_CHECK_DETAIL_BlockClosed
 ON dbo.CHECK_DETAIL
@@ -988,15 +991,15 @@ BEGIN
                   WHERE C.Status <> N'Open')
     BEGIN
         ROLLBACK TRANSACTION;
-        THROW 52001, N'Items of a closed or cancelled check cannot be inserted, updated or deleted.', 1;
+        THROW 52001, N'Kapatılmış veya iptal edilmiş adisyonun kalemleri eklenemez, güncellenemez veya silinemez', 1;
     END;
 END;
 GO
 
 /* ---------------------------------------------------------------------
-   6.4 Trigger : validate every payment row.
-       BR8 - payment is accepted only for a closed check and the total
-       paid for a check may not exceed the bill total.
+   6.4 Tetikleyici : her ödeme satırını doğrular.
+       BR8 - ödeme yalnızca kapatılmış bir adisyon için kabul edilir ve
+       bir adisyon için ödenen toplam, hesap toplamını aşamaz.
    --------------------------------------------------------------------- */
 CREATE TRIGGER dbo.TR_PAYMENT_ValidatePayment
 ON dbo.PAYMENT
@@ -1011,7 +1014,7 @@ BEGIN
                WHERE C.Status <> N'Closed')
     BEGIN
         ROLLBACK TRANSACTION;
-        THROW 53001, N'Payments can only be recorded for a closed check.', 1;
+        THROW 53001, N'Ödeme yalnızca kapatılmış adisyona kaydedilebilir', 1;
     END;
 
     IF EXISTS (SELECT 1
@@ -1021,14 +1024,14 @@ BEGIN
                       WHERE P.CheckID = I.CheckID) > dbo.fn_GetCheckTotal(I.CheckID))
     BEGIN
         ROLLBACK TRANSACTION;
-        THROW 53002, N'Total payments for a check cannot exceed the bill total.', 1;
+        THROW 53002, N'Bir adisyon için toplam ödeme, hesap toplamını aşamaz', 1;
     END;
 END;
 GO
 
 /* ---------------------------------------------------------------------
-   6.5 Stored procedure : open a new check on an empty table.
-       BR6 - table must exist and be Empty, waiter must be active.
+   6.5 Saklı yordam : boş bir masada yeni adisyon açar.
+       BR6 - masa mevcut ve Empty olmalı, garson aktif olmalıdır.
    --------------------------------------------------------------------- */
 CREATE PROCEDURE dbo.usp_OpenCheck
     @TableID    int,
@@ -1045,20 +1048,20 @@ BEGIN
 
         IF NOT EXISTS (SELECT 1 FROM dbo.[TABLE] WITH (UPDLOCK, HOLDLOCK)
                        WHERE TableID = @TableID)
-            THROW 51001, N'Table does not exist.', 1;
+            THROW 51001, N'Masa bulunamadı', 1;
 
         IF EXISTS (SELECT 1 FROM dbo.[TABLE] WITH (UPDLOCK, HOLDLOCK)
                    WHERE TableID = @TableID AND Status = N'Occupied')
            OR EXISTS (SELECT 1 FROM dbo.[CHECK]
                       WHERE TableID = @TableID AND Status = N'Open')
-            THROW 51002, N'Table is already occupied.', 1;
+            THROW 51002, N'Masa zaten dolu', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.WAITER
                        WHERE WaiterID = @WaiterID AND IsActive = 1)
-            THROW 51003, N'Waiter does not exist or is not active.', 1;
+            THROW 51003, N'Garson bulunamadı veya aktif değil', 1;
 
         IF @GuestCount < 1 OR @GuestCount > 30
-            THROW 51004, N'Guest count must be between 1 and 30.', 1;
+            THROW 51004, N'Misafir sayısı 1 ile 30 arasında olmalıdır', 1;
 
         INSERT INTO dbo.[CHECK] (TableID, WaiterID, GuestCount, OpenTime, Status)
         VALUES (@TableID, @WaiterID, @GuestCount, SYSDATETIME(), N'Open');
@@ -1075,10 +1078,10 @@ END;
 GO
 
 /* ---------------------------------------------------------------------
-   6.6 Stored procedure : add an item to an open check.
-       BR7 - check must be Open, product must exist and be active,
-       quantity must be valid; the current PRODUCT price is copied into
-       CHECK_DETAIL.UnitPrice as the price snapshot.
+   6.6 Saklı yordam : açık bir adisyona kalem ekler.
+       BR7 - adisyon Open olmalı, ürün mevcut ve aktif olmalı,
+       miktar geçerli olmalıdır; güncel PRODUCT fiyatı fiyat anlık
+       görüntüsü olarak CHECK_DETAIL.UnitPrice sütununa kopyalanır.
    --------------------------------------------------------------------- */
 CREATE PROCEDURE dbo.usp_AddItemToCheck
     @CheckID   int,
@@ -1101,23 +1104,23 @@ BEGIN
         WHERE CheckID = @CheckID;
 
         IF @Status IS NULL
-            THROW 51101, N'Check does not exist.', 1;
+            THROW 51101, N'Adisyon bulunamadı', 1;
 
         IF @Status <> N'Open'
-            THROW 51102, N'Items can only be added to an open check.', 1;
+            THROW 51102, N'Kalem yalnızca açık adisyona eklenebilir', 1;
 
         IF @Quantity IS NULL OR @Quantity < 1 OR @Quantity > 100
-            THROW 51103, N'Quantity must be between 1 and 100.', 1;
+            THROW 51103, N'Adet 1 ile 100 arasında olmalıdır', 1;
 
         SELECT @Price = UnitPrice, @Active = IsActive
         FROM dbo.PRODUCT
         WHERE ProductID = @ProductID;
 
         IF @Price IS NULL
-            THROW 51104, N'Product does not exist.', 1;
+            THROW 51104, N'Ürün bulunamadı', 1;
 
         IF @Active = 0
-            THROW 51105, N'Product is not active and cannot be ordered.', 1;
+            THROW 51105, N'Ürün pasif olduğu için sipariş edilemez', 1;
 
         IF EXISTS (SELECT 1 FROM dbo.CHECK_DETAIL
                    WHERE CheckID = @CheckID AND ProductID = @ProductID)
@@ -1142,9 +1145,10 @@ END;
 GO
 
 /* ---------------------------------------------------------------------
-   6.7 Stored procedure : close an open check and calculate its bill.
-       BR7 - check must have at least one item, close time must be after
-       open time. TABLE.Status is set back to Empty by the trigger.
+   6.7 Saklı yordam : açık bir adisyonu kapatır ve hesabını hesaplar.
+       BR7 - adisyonda en az bir kalem olmalı, kapanış zamanı açılış
+       zamanından sonra olmalıdır. TABLE.Status tetikleyici tarafından
+       yeniden Empty yapılır.
    --------------------------------------------------------------------- */
 CREATE PROCEDURE dbo.usp_CloseCheck
     @CheckID    int,
@@ -1166,15 +1170,15 @@ BEGIN
         WHERE CheckID = @CheckID;
 
         IF @Status IS NULL
-            THROW 51201, N'Check does not exist.', 1;
+            THROW 51201, N'Adisyon bulunamadı', 1;
 
         IF @Status <> N'Open'
-            THROW 51202, N'Only an open check can be closed.', 1;
+            THROW 51202, N'Yalnızca açık bir adisyon kapatılabilir', 1;
 
         SET @BillTotal = dbo.fn_GetCheckTotal(@CheckID);
 
         IF @BillTotal <= 0
-            THROW 51203, N'An empty check cannot be closed.', 1;
+            THROW 51203, N'Boş adisyon kapatılamaz', 1;
 
         DECLARE @EffectiveClose datetime2(7);
 
@@ -1188,7 +1192,7 @@ BEGIN
         BEGIN
             SET @EffectiveClose = @CloseTime;
             IF @EffectiveClose <= @OpenTime
-                THROW 51204, N'Close time must be after open time.', 1;
+                THROW 51204, N'Kapanış zamanı açılış zamanından sonra olmalıdır', 1;
         END;
 
         UPDATE dbo.[CHECK]
@@ -1205,18 +1209,18 @@ END;
 GO
 
 /* =====================================================================
-   6.8 DEMONSTRATIONS (all demonstrations are rolled back so that the
-       sample data stays unchanged for the next section)
+   6.8 GÖSTERİMLER (tüm gösterimler geri alınır; böylece örnek veriler
+       sonraki bölüm için değişmeden kalır)
    ===================================================================== */
 
-/* Function usage */
+/* İşlev kullanımı */
 SELECT dbo.fn_GetCheckTotal(1)  AS Check1Total,
        dbo.fn_GetCheckTotal(13) AS Check13Total,
        dbo.fn_GetCheckTotal(14) AS Check14Total;
 GO
 
-/* TR_CHECK_SyncTableStatus : open check makes table Occupied,
-   closing the check makes the table Empty again. */
+/* TR_CHECK_SyncTableStatus : açık adisyon masayı Occupied yapar,
+   adisyon kapatılınca masa yeniden Empty olur. */
 BEGIN TRANSACTION;
 DECLARE @TrigDemoCheckID int;
 INSERT INTO dbo.[CHECK] (TableID, WaiterID, GuestCount, OpenTime, Status)
@@ -1229,18 +1233,18 @@ SELECT TableNumber, Status AS StatusAfterClose FROM dbo.[TABLE] WHERE TableID = 
 ROLLBACK TRANSACTION;
 GO
 
-/* TR_CHECK_DETAIL_BlockClosed : inserting an item into closed check 1 fails. */
+/* TR_CHECK_DETAIL_BlockClosed : kapatılmış adisyon 1'e kalem ekleme başarısız olur. */
 BEGIN TRY
     INSERT INTO dbo.CHECK_DETAIL (CheckID, ProductID, Quantity, UnitPrice, AddedAt)
     VALUES (1, 2, 1, 30.00, SYSDATETIME());
-    PRINT N'UNEXPECTED: item was inserted into a closed check.';
+    PRINT N'BEKLENMEYEN: kapatılmış adisyona kalem eklendi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected trigger error: ' + ERROR_MESSAGE();
+    PRINT N'Beklenen tetikleyici hatası: ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
-/* usp_OpenCheck : success on empty table 3 */
+/* usp_OpenCheck : boş masa 3'te başarılı */
 BEGIN TRANSACTION;
 DECLARE @OpenDemoCheckID int;
 EXEC dbo.usp_OpenCheck @TableID = 3, @WaiterID = 1, @GuestCount = 2,
@@ -1253,19 +1257,19 @@ WHERE C.CheckID = @OpenDemoCheckID;
 ROLLBACK TRANSACTION;
 GO
 
-/* usp_OpenCheck : violation - table 2 is already occupied (check 12) */
+/* usp_OpenCheck : ihlal - masa 2 zaten dolu (adisyon 12) */
 DECLARE @FailCheckID int;
 BEGIN TRY
     EXEC dbo.usp_OpenCheck @TableID = 2, @WaiterID = 1, @GuestCount = 2,
                            @CheckID = @FailCheckID OUTPUT;
-    PRINT N'UNEXPECTED: check was opened on an occupied table.';
+    PRINT N'BEKLENMEYEN: dolu masada adisyon açıldı.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected procedure error: ' + ERROR_MESSAGE();
+    PRINT N'Beklenen saklı yordam hatası: ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
-/* usp_AddItemToCheck : success, including accumulation of an existing line */
+/* usp_AddItemToCheck : başarılı, mevcut satırın birikmesi dâhil */
 BEGIN TRANSACTION;
 DECLARE @AddDemoCheckID int;
 EXEC dbo.usp_OpenCheck @TableID = 3, @WaiterID = 1, @GuestCount = 2,
@@ -1283,25 +1287,25 @@ SELECT dbo.fn_GetCheckTotal(@AddDemoCheckID) AS RunningTotal;
 ROLLBACK TRANSACTION;
 GO
 
-/* usp_AddItemToCheck : violations - closed check and inactive product */
+/* usp_AddItemToCheck : ihlaller - kapatılmış adisyon ve pasif ürün */
 BEGIN TRY
     EXEC dbo.usp_AddItemToCheck @CheckID = 1, @ProductID = 1, @Quantity = 1;
-    PRINT N'UNEXPECTED: item was added to a closed check.';
+    PRINT N'BEKLENMEYEN: kapatılmış adisyona kalem eklendi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected procedure error (closed check): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen saklı yordam hatası (kapatılmış adisyon): ' + ERROR_MESSAGE();
 END CATCH;
 
 BEGIN TRY
     EXEC dbo.usp_AddItemToCheck @CheckID = 14, @ProductID = 26, @Quantity = 1;
-    PRINT N'UNEXPECTED: inactive product was ordered.';
+    PRINT N'BEKLENMEYEN: pasif ürün sipariş edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected procedure error (inactive product): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen saklı yordam hatası (pasif ürün): ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
-/* usp_CloseCheck : success on a check with two items */
+/* usp_CloseCheck : iki kalemli bir adisyon üzerinde başarılı */
 BEGIN TRANSACTION;
 DECLARE @CloseDemoCheckID int;
 DECLARE @CloseDemoTotal decimal(12, 2);
@@ -1320,27 +1324,27 @@ WHERE C.CheckID = @CloseDemoCheckID;
 ROLLBACK TRANSACTION;
 GO
 
-/* usp_CloseCheck : violations - empty check and already closed check */
+/* usp_CloseCheck : ihlaller - boş adisyon ve zaten kapatılmış adisyon */
 BEGIN TRY
     DECLARE @EmptyTotal decimal(12, 2);
     EXEC dbo.usp_CloseCheck @CheckID = 14, @BillTotal = @EmptyTotal OUTPUT;
-    PRINT N'UNEXPECTED: empty check was closed.';
+    PRINT N'BEKLENMEYEN: boş adisyon kapatıldı.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected procedure error (empty check): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen saklı yordam hatası (boş adisyon): ' + ERROR_MESSAGE();
 END CATCH;
 
 BEGIN TRY
     DECLARE @ClosedTotal decimal(12, 2);
     EXEC dbo.usp_CloseCheck @CheckID = 1, @BillTotal = @ClosedTotal OUTPUT;
-    PRINT N'UNEXPECTED: closed check was closed again.';
+    PRINT N'BEKLENMEYEN: kapatılmış adisyon tekrar kapatıldı.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected procedure error (already closed): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen saklı yordam hatası (zaten kapatılmış): ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
-/* TR_PAYMENT_ValidatePayment : success - exact payment for a new closed check */
+/* TR_PAYMENT_ValidatePayment : başarılı - yeni kapatılmış adisyon için tam ödeme */
 BEGIN TRANSACTION;
 DECLARE @PayDemoCheckID int;
 DECLARE @PayDemoTotal decimal(12, 2);
@@ -1358,35 +1362,36 @@ WHERE CheckID = @PayDemoCheckID;
 ROLLBACK TRANSACTION;
 GO
 
-/* TR_PAYMENT_ValidatePayment : violations - overpayment and payment for an open check */
+/* TR_PAYMENT_ValidatePayment : ihlaller - fazla ödeme ve açık adisyona ödeme */
 BEGIN TRY
     INSERT INTO dbo.PAYMENT (CheckID, PaymentType, Amount, PaidAt)
     VALUES (1, N'Cash', 1.00, SYSDATETIME());
-    PRINT N'UNEXPECTED: overpayment was accepted.';
+    PRINT N'BEKLENMEYEN: fazla ödeme kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected trigger error (overpayment): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen tetikleyici hatası (fazla ödeme): ' + ERROR_MESSAGE();
 END CATCH;
 
 BEGIN TRY
     INSERT INTO dbo.PAYMENT (CheckID, PaymentType, Amount, PaidAt)
     VALUES (12, N'Cash', 50.00, SYSDATETIME());
-    PRINT N'UNEXPECTED: payment was accepted for an open check.';
+    PRINT N'BEKLENMEYEN: açık adisyon için ödeme kabul edildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected trigger error (open check): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen tetikleyici hatası (açık adisyon): ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
 /* =====================================================================
-   7. SECURITY, TRANSACTION MANAGEMENT AND BACKUP/RESTORE
+   7. GÜVENLİK, İŞLEM YÖNETİMİ VE YEDEKLEME/GERİ YÜKLEME
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   7.1 Database roles and users
-       Users are created WITHOUT LOGIN so that the script can run on any
-       SQL Server instance; EXECUTE AS USER is used to test permissions.
-       In a production deployment each user is mapped to a server login.
+   7.1 Veritabanı rolleri ve kullanıcıları
+       Kullanıcılar WITHOUT LOGIN ile oluşturulur; böylece betik herhangi
+       bir SQL Server örneğinde çalışabilir. İzinleri test etmek için
+       EXECUTE AS USER kullanılır. Üretim ortamında her kullanıcı bir
+       sunucu oturum açma hesabına eşlenir.
    --------------------------------------------------------------------- */
 CREATE ROLE db_waiter  AUTHORIZATION dbo;
 CREATE ROLE db_report  AUTHORIZATION dbo;
@@ -1403,7 +1408,7 @@ ALTER ROLE db_report  ADD MEMBER report_user;
 ALTER ROLE db_manager ADD MEMBER manager_user;
 GO
 
-/* Waiter / cashier role: read operational data, use the three procedures */
+/* Garson / kasiyer rolü: operasyonel verileri okur, üç saklı yordamı kullanır */
 GRANT SELECT ON dbo.CATEGORY       TO db_waiter;
 GRANT SELECT ON dbo.PRODUCT        TO db_waiter;
 GRANT SELECT ON dbo.WAITER         TO db_waiter;
@@ -1422,46 +1427,46 @@ DENY DELETE ON dbo.PAYMENT      TO db_waiter;
 DENY UPDATE ON dbo.PRODUCT      TO db_waiter;
 DENY SELECT ON dbo.PAYMENT      TO db_waiter;
 
-/* Reporting role: read-only access to reporting views only */
+/* Raporlama rolü: yalnızca raporlama görünümlerine salt okunur erişim */
 GRANT SELECT ON dbo.vw_TableStatus       TO db_report;
 GRANT SELECT ON dbo.vw_OpenTableSummary  TO db_report;
 GRANT SELECT ON dbo.vw_DailyProductSales TO db_report;
 GRANT SELECT ON dbo.vw_WaiterRevenue     TO db_report;
 DENY SELECT ON dbo.PAYMENT               TO db_report;
 
-/* Manager role: full data manipulation and procedure execution */
+/* Yönetici rolü: tam veri işleme ve saklı yordam çalıştırma yetkisi */
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO db_manager;
 GRANT EXECUTE ON SCHEMA::dbo TO db_manager;
 GO
 
 /* ---------------------------------------------------------------------
-   7.2 Permission tests
+   7.2 İzin testleri
    --------------------------------------------------------------------- */
 
-/* Allowed: waiter_user reads the table status view */
+/* İzinli: waiter_user masa durum görünümünü okur */
 EXECUTE AS USER = N'waiter_user';
 BEGIN TRY
     SELECT COUNT(*) AS VisibleTables FROM dbo.vw_TableStatus;
 END TRY
 BEGIN CATCH
-    PRINT N'Unexpected error (waiter SELECT view): ' + ERROR_MESSAGE();
+    PRINT N'Beklenmeyen hata (waiter görünüm SELECT): ' + ERROR_MESSAGE();
 END CATCH;
 REVERT;
 GO
 
-/* Denied: waiter_user tries to delete a check (DENY DELETE) */
+/* Yasak: waiter_user bir adisyonu silmeye çalışır (DENY DELETE) */
 EXECUTE AS USER = N'waiter_user';
 BEGIN TRY
     DELETE FROM dbo.[CHECK] WHERE CheckID = 1;
-    PRINT N'UNEXPECTED: waiter_user deleted a check.';
+    PRINT N'BEKLENMEYEN: waiter_user bir adisyonu sildi.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected permission error (waiter DELETE CHECK): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen izin hatası (waiter DELETE CHECK): ' + ERROR_MESSAGE();
 END CATCH;
 REVERT;
 GO
 
-/* Allowed: report_user reads the revenue-by-waiter view */
+/* İzinli: report_user garsona göre ciro görünümünü okur */
 EXECUTE AS USER = N'report_user';
 BEGIN TRY
     SELECT TOP (3) WaiterName, ClosedChecks, TotalRevenue
@@ -1469,27 +1474,27 @@ BEGIN TRY
     ORDER BY TotalRevenue DESC;
 END TRY
 BEGIN CATCH
-    PRINT N'Unexpected error (report SELECT view): ' + ERROR_MESSAGE();
+    PRINT N'Beklenmeyen hata (report görünüm SELECT): ' + ERROR_MESSAGE();
 END CATCH;
 REVERT;
 GO
 
-/* Denied: report_user tries to read the PAYMENT table directly (DENY SELECT) */
+/* Yasak: report_user PAYMENT tablosunu doğrudan okumaya çalışır (DENY SELECT) */
 EXECUTE AS USER = N'report_user';
 BEGIN TRY
     SELECT COUNT(*) AS PaymentRows FROM dbo.PAYMENT;
-    PRINT N'UNEXPECTED: report_user read dbo.PAYMENT.';
+    PRINT N'BEKLENMEYEN: report_user dbo.PAYMENT tablosunu okudu.';
 END TRY
 BEGIN CATCH
-    PRINT N'Expected permission error (report SELECT PAYMENT): ' + ERROR_MESSAGE();
+    PRINT N'Beklenen izin hatası (report SELECT PAYMENT): ' + ERROR_MESSAGE();
 END CATCH;
 REVERT;
 GO
 
 /* ---------------------------------------------------------------------
-   7.3 Transaction management - COMMIT example
-       Open a check on table 3, add two teas and one cheesecake, close
-       the check and record the card payment as one atomic operation.
+   7.3 İşlem yönetimi - COMMIT örneği
+       Masa 3'te adisyon aç, iki çay ve bir cheesecake ekle, adisyonu
+       kapat ve kart ödemesini tek atomik işlem olarak kaydet.
    --------------------------------------------------------------------- */
 BEGIN TRY
     BEGIN TRANSACTION;
@@ -1518,14 +1523,14 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    PRINT N'Transaction failed and was rolled back: ' + ERROR_MESSAGE();
+    PRINT N'İşlem başarısız oldu ve geri alındı: ' + ERROR_MESSAGE();
 END CATCH;
 GO
 
 /* ---------------------------------------------------------------------
-   7.4 Transaction management - ROLLBACK example
-       Opening a check and ordering an inactive product must leave no
-       changes: the new check and the table status change are rolled back.
+   7.4 İşlem yönetimi - ROLLBACK örneği
+       Adisyon açmak ve pasif bir ürün sipariş etmek hiçbir değişiklik
+       bırakmamalıdır: yeni adisyon ve masa durumu değişikliği geri alınır.
    --------------------------------------------------------------------- */
 DECLARE @ChecksBefore int = (SELECT COUNT(*) FROM dbo.[CHECK]);
 
@@ -1541,7 +1546,7 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-    PRINT N'Expected error, transaction rolled back: ' + ERROR_MESSAGE();
+    PRINT N'Beklenen hata, işlem geri alındı: ' + ERROR_MESSAGE();
 END CATCH;
 
 SELECT @ChecksBefore AS ChecksBefore,
@@ -1550,10 +1555,10 @@ SELECT @ChecksBefore AS ChecksBefore,
 GO
 
 /* ---------------------------------------------------------------------
-   7.5 Backup and restore
-       The backup folder is taken from the instance default backup path;
-       for LocalDB (where that property is NULL) a public Documents
-       folder is used instead.
+   7.5 Yedekleme ve geri yükleme
+       Yedek klasörü örneğin varsayılan yedek yolundan alınır; LocalDB'de
+       (bu özellik NULL olduğunda) bunun yerine herkese açık Belgeler
+       klasörü kullanılır.
    --------------------------------------------------------------------- */
 USE master;
 GO
@@ -1571,17 +1576,17 @@ BEGIN TRY
     EXEC master.dbo.xp_create_subdir @BackupDir;
 END TRY
 BEGIN CATCH
-    PRINT N'Backup directory could not be created: ' + ERROR_MESSAGE();
+    PRINT N'Yedek klasörü oluşturulamadı: ' + ERROR_MESSAGE();
 END CATCH;
 
-PRINT N'Backup file: ' + @BackupPath;
+PRINT N'Yedek dosyası: ' + @BackupPath;
 
 BACKUP DATABASE [CafeCheckDB]
 TO DISK = @BackupPath
-WITH INIT, FORMAT, NAME = N'CafeCheckDB - BMU1211 Term Project';
+WITH INIT, FORMAT, NAME = N'CafeCheckDB - BMU1211 Dönem Projesi';
 GO
 
-/* Restore the database from the backup file */
+/* Veritabanını yedek dosyasından geri yükle */
 USE master;
 GO
 
