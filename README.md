@@ -6,6 +6,7 @@ Bu klasör dönem projesinin tamamını içerir: T-SQL betiği, proje raporu (DO
 
 ---
 
+
 ## 1. Teslim dosyaları
 
 | Dosya | Açıklama |
